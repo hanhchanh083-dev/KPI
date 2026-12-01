@@ -236,21 +236,15 @@
       margin-top: 6px;
     }
 
-    .backup-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    .home-extra-row {
       margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     @media (max-width: 640px) {
       .home-menu-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 560px) {
-      .backup-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -377,6 +371,39 @@
       border-radius: 999px;
     }
 
+    .archive-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .archive-banner.active {
+      display: flex;
+    }
+
+    .adv-section {
+      border: 1px solid var(--border);
+      background: #fcfaff;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .adv-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--purple-900);
+      margin-bottom: 6px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -395,7 +422,7 @@
     .modal-card {
       background: #fff;
       border-radius: 16px;
-      max-width: 560px;
+      max-width: 580px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
@@ -416,7 +443,14 @@
     <button id="btnBackHome" class="btn btn-soft btn-sm" style="display:none;" onclick="goScreen('login')">🏠 Màn hình chính</button>
   </header>
 
-  <!-- MÀN HÌNH CHÍNH (3 TÙY CHỌN + SAO LƯU / KHÔI PHỤC) -->
+  <div class="container" style="margin-top:10px; margin-bottom:0;">
+    <div id="archiveBanner" class="archive-banner">
+      <span id="archiveBannerText">Đang xem năm cũ (chỉ đọc)</span>
+      <button class="btn btn-soft btn-sm" onclick="exitArchiveViewMode()">↩️ Thoát xem năm cũ</button>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH CHÍNH (3 TÙY CHỌN + NÚT NÂNG CAO) -->
   <section id="screen-login" class="screen active">
     <div class="container">
       <div class="card">
@@ -446,13 +480,8 @@
           <button class="btn btn-zalo home-menu-btn" onclick="enterScreen('export')">📤 Xuất file</button>
         </div>
 
-        <div class="backup-grid">
-          <button class="btn btn-soft btn-sm" onclick="backupDataJson()">💾 Sao lưu dữ liệu (.json)</button>
-          <button class="btn btn-soft btn-sm" onclick="triggerRestorePicker()">♻️ Khôi phục dữ liệu (.json)</button>
-          <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(this.files)" />
-        </div>
-        <div class="muted-note" style="margin-top:6px;">
-          Sao lưu toàn bộ công việc (kèm minh chứng) và việc mẫu ra file JSON để cất giữ hoặc nạp lại trên máy khác.
+        <div class="home-extra-row">
+          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openAdvancedModal()">⚙️ Nâng cao (Sao lưu năm • Chuyển máy • Nạp JSON • Xem năm cũ)</button>
         </div>
       </div>
     </div>
@@ -523,7 +552,7 @@
         </div>
 
         <div class="field">
-          <label for="evidenceInput">Ảnh / file minh chứng (chụp hoặc chọn nhiều file)</label>
+          <label for="evidenceInput">Minh chứng (tự nén ảnh & nén gói khi xuất .zip)</label>
           <div class="row-inline">
             <input id="evidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEvidenceFiles(this.files)" />
             <button class="btn btn-soft btn-sm" onclick="clearEvidenceDraft()">✖</button>
@@ -642,11 +671,50 @@
 
         <div class="muted-note" style="margin-top:8px;">
           • Excel chuẩn v4.7 (4 sheet): <code>Bao_Cao_KPI_&lt;MãTên&gt;_&lt;Kỳ&gt;.xlsx</code>.<br/>
-          • Gói minh chứng: <code>Minh_Chung_&lt;MãTên&gt;_&lt;Kỳ&gt;.zip</code> (kèm <code>Danh_Sach_Minh_Chung.txt</code>).
+          • Gói minh chứng nén ZIP: <code>Minh_Chung_&lt;MãTên&gt;_&lt;Kỳ&gt;.zip</code> (kèm <code>Danh_Sach_Minh_Chung.txt</code>).
         </div>
       </div>
     </div>
   </section>
+
+  <!-- MODAL NÂNG CAO -->
+  <div id="advancedModal" class="modal-backdrop" onclick="if(event.target===this) closeAdvancedModal()">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>⚙️ Nâng cao — Sao lưu & Lưu trữ</span>
+        <button class="btn btn-soft btn-sm" onclick="closeAdvancedModal()">Đóng</button>
+      </div>
+
+      <div class="adv-section">
+        <div class="adv-title">1. Sao lưu theo năm</div>
+        <div class="row-inline">
+          <select id="backupYearSelect" style="max-width:160px;"></select>
+          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="backupYearJson()">💾 Sao lưu năm (.json)</button>
+        </div>
+        <div class="muted-note" style="margin-top:6px;">Đóng gói riêng dữ liệu công việc của một năm ra file JSON để cất giữ.</div>
+      </div>
+
+      <div class="adv-section">
+        <div class="adv-title">2. Sao lưu toàn bộ để chuyển sang máy khác</div>
+        <button class="btn btn-soft btn-sm" style="width:100%;" onclick="backupAllJson()">📦 Sao lưu toàn bộ (.json)</button>
+        <div class="muted-note" style="margin-top:6px;">Xuất toàn bộ nhật ký công việc (kèm minh chứng) và danh sách việc mẫu để chuyển sang thiết bị khác.</div>
+      </div>
+
+      <div class="adv-section">
+        <div class="adv-title">3. Nạp file JSON (Khôi phục)</div>
+        <button class="btn btn-soft btn-sm" style="width:100%;" onclick="triggerRestorePicker()">📥 Nạp file JSON</button>
+        <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(this.files)" />
+        <div class="muted-note" style="margin-top:6px;">Nạp file `.json` đã sao lưu vào dữ liệu hiện tại (có thể chọn Gộp thêm hoặc Ghi đè).</div>
+      </div>
+
+      <div class="adv-section" style="margin-bottom:0;">
+        <div class="adv-title">4. View năm cũ (chỉ đọc — xem & xuất báo cáo/minh chứng)</div>
+        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="triggerArchiveViewPicker()">📖 Chọn file JSON năm cũ để view</button>
+        <input id="archiveJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleArchiveViewFile(this.files)" />
+        <div class="muted-note" style="margin-top:6px;">Chỉ mở để xem danh sách, xem minh chứng và xuất Excel / `.zip` — không sửa/xóa và không ảnh hưởng dữ liệu hiện tại.</div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL SỬA CÔNG VIỆC -->
   <div id="editTaskModal" class="modal-backdrop" onclick="if(event.target===this) closeEditTaskModal()">
@@ -706,7 +774,7 @@
       </div>
 
       <div class="field">
-        <label for="editEvidenceInput">Thêm / thay minh chứng (nếu muốn)</label>
+        <label for="editEvidenceInput">Thêm / thay minh chứng (tự nén ảnh)</label>
         <div class="row-inline">
           <input id="editEvidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEditEvidenceFiles(this.files)" />
           <button class="btn btn-soft btn-sm" onclick="clearEditEvidenceDraft()">Xóa MC</button>
@@ -782,6 +850,9 @@
     const DB_NAME = "kpi_web_purple_db_v47";
     const DB_VERSION = 1;
 
+    const IMAGE_MAX_WIDTH = 1400;
+    const IMAGE_JPEG_QUALITY = 0.78;
+
     let db = null;
     let draftEvidences = [];
     let editingTaskId = null;
@@ -791,13 +862,90 @@
     let selectedFolderHandle = null;
     let activeEvidenceUrls = [];
 
+    let archiveTasks = null;
+    let archiveLabel = "";
+
     let profile = {
       reporterName: "",
       targetKpi: "100",
       folderLabel: "Mặc định trình duyệt (Tải về / Tệp)"
     };
 
+    function isArchiveViewMode() {
+      return Array.isArray(archiveTasks);
+    }
+
+    function updateArchiveBanner() {
+      const banner = document.getElementById("archiveBanner");
+      const textEl = document.getElementById("archiveBannerText");
+      if (isArchiveViewMode()) {
+        textEl.textContent = `Đang xem lưu trữ (chỉ đọc): ${archiveLabel} • ${archiveTasks.length} công việc`;
+        banner.classList.add("active");
+      } else {
+        banner.classList.remove("active");
+      }
+    }
+
+    async function getActiveTasksSource() {
+      if (isArchiveViewMode()) {
+        return archiveTasks.slice();
+      }
+      return await getAllFromStore("tasks");
+    }
+
+    function openAdvancedModal() {
+      document.getElementById("advancedModal").classList.add("open");
+    }
+
+    function closeAdvancedModal() {
+      document.getElementById("advancedModal").classList.remove("open");
+    }
+
+    function triggerArchiveViewPicker() {
+      const input = document.getElementById("archiveJsonInput");
+      input.value = "";
+      input.click();
+    }
+
+    async function handleArchiveViewFile(fileList) {
+      const file = fileList && fileList[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data.tasks) ? data.tasks : [];
+        if (!list.length && !Array.isArray(data.tasks)) {
+          alert("File JSON không có danh sách công việc hợp lệ để xem.");
+          return;
+        }
+        archiveTasks = list.map((t, idx) => ({
+          ...t,
+          id: t.id ?? (idx + 1)
+        }));
+        archiveLabel = data.archiveYear ? `Năm ${data.archiveYear} (${file.name})` : file.name;
+        updateArchiveBanner();
+        closeAdvancedModal();
+        goScreen("list");
+        alert(`Đã mở chế độ xem chỉ đọc: ${file.name} (${archiveTasks.length} công việc). Dữ liệu hiện tại của bạn không bị thay đổi.`);
+      } catch (_) {
+        alert("Không đọc được file JSON năm cũ.");
+      }
+    }
+
+    async function exitArchiveViewMode() {
+      archiveTasks = null;
+      archiveLabel = "";
+      updateArchiveBanner();
+      await renderAll();
+      alert("Đã thoát chế độ xem năm cũ và quay về dữ liệu hiện tại.");
+    }
+
     function goScreen(screenName) {
+      if (isArchiveViewMode() && screenName === "entry") {
+        alert("Đang ở chế độ xem năm cũ (chỉ đọc). Hãy bấm 'Thoát xem năm cũ' để nhập công việc hiện tại.");
+        return;
+      }
+
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       const target = document.getElementById(`screen-${screenName}`);
       if (target) target.classList.add("active");
@@ -819,17 +967,18 @@
         document.getElementById("activeFolderEntry").textContent = profile.folderLabel || "Mặc định";
       } else if (screenName === "list") {
         backBtn.style.display = "inline-flex";
-        titleEl.textContent = "KPI • Danh sách";
-        subEl.textContent = `Người báo cáo: ${repText}`;
+        titleEl.textContent = isArchiveViewMode() ? "KPI • Xem năm cũ" : "KPI • Danh sách";
+        subEl.textContent = isArchiveViewMode() ? `Chỉ đọc: ${archiveLabel}` : `Người báo cáo: ${repText}`;
         renderAll();
       } else if (screenName === "export") {
         backBtn.style.display = "inline-flex";
         titleEl.textContent = "KPI • Xuất file";
-        subEl.textContent = `Người báo cáo: ${repText}`;
+        subEl.textContent = isArchiveViewMode() ? `Từ lưu trữ: ${archiveLabel}` : `Người báo cáo: ${repText}`;
         document.getElementById("activeReporterExport").textContent = repText;
         document.getElementById("activeFolderExport").textContent = profile.folderLabel || "Mặc định";
         renderAll();
       }
+      updateArchiveBanner();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -931,7 +1080,46 @@
       }
     }
 
-    async function backupDataJson() {
+    function getTaskYear(task) {
+      const parts = (task.work_date || "").split("-");
+      return parts.length === 3 ? parseInt(parts[0], 10) : NaN;
+    }
+
+    async function backupYearJson() {
+      saveProfile(false);
+      const selYear = parseInt(document.getElementById("backupYearSelect").value, 10);
+      const allTasks = await getAllFromStore("tasks");
+      const yearTasks = allTasks.filter(t => getTaskYear(t) === selYear);
+      const presets = await getAllFromStore("presets");
+
+      if (!yearTasks.length) {
+        alert(`Không có công việc nào thuộc năm ${selYear} để sao lưu.`);
+        return;
+      }
+
+      const now = new Date();
+      const nameCode = getNameInitials(profile.reporterName);
+      const payload = {
+        app: "KPI_Web_PWA",
+        version: "4.7",
+        archiveScope: "YEAR",
+        archiveYear: selYear,
+        exportedAt: now.toISOString(),
+        profile: {
+          reporterName: profile.reporterName || "",
+          targetKpi: profile.targetKpi || "100",
+          folderLabel: profile.folderLabel || "Mặc định trình duyệt (Tải về / Tệp)"
+        },
+        tasks: yearTasks,
+        presets
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, `Sao_Luu_KPI_${nameCode}_Nam_${selYear}.json`);
+      alert(`Đã sao lưu năm ${selYear}: ${yearTasks.length} công việc và ${presets.length} việc mẫu.`);
+    }
+
+    async function backupAllJson() {
       saveProfile(false);
       const tasks = await getAllFromStore("tasks");
       const presets = await getAllFromStore("presets");
@@ -944,6 +1132,7 @@
       const payload = {
         app: "KPI_Web_PWA",
         version: "4.7",
+        archiveScope: "ALL",
         exportedAt: now.toISOString(),
         profile: {
           reporterName: profile.reporterName || "",
@@ -954,10 +1143,9 @@
         presets
       };
 
-      const jsonStr = JSON.stringify(payload, null, 2);
-      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
-      triggerDownload(blob, `Sao_Luu_KPI_${nameCode}_${yyyy}-${mm}-${dd}.json`);
-      alert(`Đã sao lưu ${tasks.length} dòng công việc và ${presets.length} việc mẫu.`);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, `Sao_Luu_Toan_Bo_KPI_${nameCode}_${yyyy}-${mm}-${dd}.json`);
+      alert(`Đã sao lưu toàn bộ để chuyển máy: ${tasks.length} công việc và ${presets.length} việc mẫu.`);
     }
 
     function triggerRestorePicker() {
@@ -1015,14 +1203,15 @@
           loadProfile();
         }
 
+        closeAdvancedModal();
         await loadPresetsToSelect();
         await renderAll();
         alert(
-          `Khôi phục xong: ${importedTasks.length} công việc, ${importedPresets.length} việc mẫu ` +
+          `Nạp JSON xong: ${importedTasks.length} công việc, ${importedPresets.length} việc mẫu ` +
           `(${replaceAll ? "đã ghi đè" : "đã gộp thêm"}).`
         );
-      } catch (err) {
-        alert("Không đọc được file sao lưu JSON. Vui lòng kiểm tra lại file đã chọn.");
+      } catch (_) {
+        alert("Không đọc được file JSON. Vui lòng kiểm tra lại file đã chọn.");
       }
     }
 
@@ -1096,8 +1285,9 @@
       const dd = String(now.getDate()).padStart(2, "0");
       document.getElementById("dateInput").value = `${yyyy}-${mm}-${dd}`;
 
-      for (const id of ["yearFilter", "listYearFilter"]) {
+      for (const id of ["yearFilter", "listYearFilter", "backupYearSelect"]) {
         const sel = document.getElementById(id);
+        if (!sel) continue;
         sel.innerHTML = "";
         for (let y = yyyy - 5; y <= yyyy + 2; y++) {
           const opt = document.createElement("option");
@@ -1190,23 +1380,88 @@
       return false;
     }
 
-    function readFileAsDataUrl(file) {
+    function formatKb(bytes) {
+      return `${Math.max(1, Math.round((bytes || 0) / 1024))} KB`;
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > IMAGE_MAX_WIDTH) {
+              h = Math.round((h * IMAGE_MAX_WIDTH) / w);
+              w = IMAGE_MAX_WIDTH;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const outName = (file.name || "minh_chung.jpg").replace(/\.(png|webp|bmp)$/i, ".jpg");
+            const compressedDataUrl = canvas.toDataURL("image/jpeg", IMAGE_JPEG_QUALITY);
+            const approxBytes = Math.round(((compressedDataUrl.split(",")[1] || "").length * 3) / 4);
+
+            if (file.size > 0 && approxBytes >= file.size && w === img.width) {
+              resolve({
+                name: file.name,
+                type: file.type || "image/jpeg",
+                dataUrl: reader.result,
+                sizeInfo: formatKb(file.size)
+              });
+            } else {
+              resolve({
+                name: outName,
+                type: "image/jpeg",
+                dataUrl: compressedDataUrl,
+                sizeInfo: `${formatKb(approxBytes)} (nén từ ${formatKb(file.size)})`
+              });
+            }
+          };
+          img.onerror = () => {
+            resolve({
+              name: file.name,
+              type: file.type || "application/octet-stream",
+              dataUrl: reader.result,
+              sizeInfo: formatKb(file.size)
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readStandardFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve({
           name: file.name,
           type: file.type || "application/octet-stream",
-          dataUrl: reader.result
+          dataUrl: reader.result,
+          sizeInfo: formatKb(file.size)
         });
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(file);
       });
     }
 
+    async function processEvidenceFile(file) {
+      const isImg = (file.type || "").startsWith("image/") || /\.(png|jpg|jpeg|webp|bmp)$/i.test(file.name || "");
+      if (isImg) {
+        return await compressImageFile(file);
+      }
+      return await readStandardFile(file);
+    }
+
     async function handleEvidenceFiles(fileList) {
       if (!fileList || !fileList.length) return;
       for (const f of Array.from(fileList)) {
-        const item = await readFileAsDataUrl(f);
+        const item = await processEvidenceFile(f);
         draftEvidences.push(item);
       }
       renderDraftEvidenceLabel();
@@ -1224,10 +1479,17 @@
         el.textContent = "Chưa đính kèm minh chứng.";
         return;
       }
-      el.textContent = `Đã chọn (${draftEvidences.length}): ${draftEvidences.map(x => x.name).join(", ")}`;
+      const listText = draftEvidences
+        .map(x => `${x.name}${x.sizeInfo ? ` [${x.sizeInfo}]` : ""}`)
+        .join(", ");
+      el.textContent = `Đã chọn (${draftEvidences.length}): ${listText}`;
     }
 
     async function addTask() {
+      if (isArchiveViewMode()) {
+        alert("Đang xem năm cũ (chỉ đọc), không thể thêm mới.");
+        return;
+      }
       saveProfile(false);
       const reporter = profile.reporterName || document.getElementById("reporterInput").value.trim();
       const work_date = document.getElementById("dateInput").value.trim();
@@ -1269,6 +1531,7 @@
     }
 
     async function openEditTaskModal(taskId) {
+      if (isArchiveViewMode()) return;
       const all = await getAllFromStore("tasks");
       const task = all.find(x => x.id === taskId);
       if (!task) return;
@@ -1299,7 +1562,7 @@
     async function handleEditEvidenceFiles(fileList) {
       if (!fileList || !fileList.length) return;
       for (const f of Array.from(fileList)) {
-        const item = await readFileAsDataUrl(f);
+        const item = await processEvidenceFile(f);
         editingEvidencesDraft.push(item);
       }
       renderEditEvidenceLabel();
@@ -1321,7 +1584,7 @@
     }
 
     async function saveEditedTask() {
-      if (editingTaskId === null) return;
+      if (isArchiveViewMode() || editingTaskId === null) return;
       const all = await getAllFromStore("tasks");
       const existing = all.find(x => x.id === editingTaskId);
       if (!existing) return;
@@ -1360,7 +1623,8 @@
     }
 
     async function deleteTask(id) {
-      if (!confirm("Xóa dòng công việc này?")) return;
+      if (isArchiveViewMode()) return;
+      if (!confirm("Xóa công việc này (cùng minh chứng đi kèm của công việc này)?")) return;
       await deleteFromStore("tasks", id);
       await renderAll();
     }
@@ -1448,7 +1712,7 @@
     }
 
     async function renderAll() {
-      const allTasks = await getAllFromStore("tasks");
+      const allTasks = await getActiveTasksSource();
       refreshReporterFilter(allTasks);
 
       const listYear = parseInt(document.getElementById("listYearFilter").value, 10);
@@ -1518,6 +1782,8 @@
         return;
       }
 
+      const readOnly = isArchiveViewMode();
+
       wrap.innerHTML = list.map(t => {
         const statusClass = t.status === "Hoàn thành"
           ? "badge-done"
@@ -1539,9 +1805,9 @@
               ${t.note ? `<br/>📝 Ghi chú: ${escapeHtml(t.note)}` : ""}
             </div>
             <div class="task-actions">
-              <button class="btn btn-soft btn-sm" onclick="openEditTaskModal(${t.id})">✏️ Sửa</button>
+              ${!readOnly ? `<button class="btn btn-soft btn-sm" onclick="openEditTaskModal(${t.id})">✏️ Sửa</button>` : ""}
               ${hasEv ? `<button class="btn btn-soft btn-sm" onclick="viewTaskEvidences(${t.id})">👁️ Xem minh chứng</button>` : ""}
-              <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">🗑️ Xóa</button>
+              ${!readOnly ? `<button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">🗑️ Xóa</button>` : ""}
             </div>
           </div>
         `;
@@ -1571,7 +1837,7 @@
 
     async function viewTaskEvidences(taskId) {
       revokeEvidenceUrls();
-      const all = await getAllFromStore("tasks");
+      const all = await getActiveTasksSource();
       const task = all.find(x => x.id === taskId);
       const area = document.getElementById("evidencePreviewArea");
       area.innerHTML = "";
@@ -1585,7 +1851,7 @@
 
           const titleEl = document.createElement("div");
           titleEl.className = "task-name";
-          titleEl.textContent = `📎 ${ev.name || "Minh chứng"}`;
+          titleEl.textContent = `📎 ${ev.name || "Minh chứng"}${ev.sizeInfo ? ` (${ev.sizeInfo})` : ""}`;
           card.appendChild(titleEl);
 
           if (!ev.dataUrl) {
@@ -1789,7 +2055,11 @@
 
       if (!fileCount) return null;
       folder.file("Danh_Sach_Minh_Chung.txt", manifest.join("\n"));
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 }
+      });
       return {
         fileName: `${folderTag}.zip`,
         blob
