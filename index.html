@@ -60,6 +60,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .brand-box {
@@ -124,6 +125,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .grid-2 {
@@ -177,12 +179,13 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .btn {
       border: none;
       border-radius: 11px;
-      padding: 11px 13px;
+      padding: 10px 13px;
       font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
@@ -229,30 +232,30 @@
       border-radius: 9px;
     }
 
-    .home-menu-grid {
+    .workspace-nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 6px;
-    }
-
-    .home-extra-row {
-      margin-top: 8px;
-      display: flex;
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      flex-wrap: wrap;
     }
 
-    @media (max-width: 640px) {
-      .home-menu-grid {
-        grid-template-columns: 1fr;
+    @media (max-width: 680px) {
+      .workspace-nav {
+        grid-template-columns: repeat(2, 1fr);
       }
     }
 
-    .home-menu-btn {
-      padding: 15px 14px;
-      border-radius: 13px;
-      font-size: 0.94rem;
+    .nav-tab.active-tab {
+      background: var(--purple-700);
+      color: #fff;
+      border-color: var(--purple-700);
+    }
+
+    .subpanel {
+      display: none;
+    }
+
+    .subpanel.active {
+      display: block;
     }
 
     .export-two-grid {
@@ -437,10 +440,10 @@
       <img src="./icon-192.png" alt="KPI" class="brand-icon" onerror="this.style.display='none'" />
       <div>
         <h1 id="headerTitle">KPI</h1>
-        <p id="headerSub">Màn hình chính • Lưu riêng trên từng máy</p>
+        <p id="headerSub">Đăng nhập / Chọn hồ sơ • Lưu riêng trên từng máy</p>
       </div>
     </div>
-    <button id="btnBackHome" class="btn btn-soft btn-sm" style="display:none;" onclick="goScreen('login')">🏠 Màn hình chính</button>
+    <button id="btnSwitchUser" class="btn btn-soft btn-sm" style="display:none;" onclick="logoutToLogin()">👤 Đổi người</button>
   </header>
 
   <div class="container" style="margin-top:10px; margin-bottom:0;">
@@ -450,271 +453,295 @@
     </div>
   </div>
 
-  <!-- MÀN HÌNH CHÍNH (3 TÙY CHỌN + NÚT NÂNG CAO) -->
+  <!-- MÀN HÌNH ĐĂNG NHẬP / CHỌN HỒ SƠ -->
   <section id="screen-login" class="screen active">
     <div class="container">
       <div class="card">
         <div class="card-title">
-          <span>🔐 Thông tin người báo cáo & Nơi lưu trữ</span>
-          <span class="saved-pill" id="autoSaveBadge">Tự động lưu tên</span>
+          <span>🔐 Đăng nhập / Chọn người báo cáo</span>
+          <span class="saved-pill" id="autoSaveBadge">Hồ sơ riêng trên máy</span>
         </div>
 
-        <div class="field">
-          <label for="reporterInput">Họ và tên (cũng là Người báo cáo)</label>
-          <input id="reporterInput" type="text" placeholder="Nhập họ và tên của bạn..." oninput="saveProfile(true)" onchange="saveProfile(false)" />
-          <div class="muted-note">Tên này được tự động lưu trên máy và dùng làm Người báo cáo khi lưu việc & xuất báo cáo.</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="profileSelect">Chọn tên đã có trên máy</label>
+            <select id="profileSelect" onchange="onProfileSelectChange()">
+              <option value="__NEW__">➕ Nhập tên mới...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reporterInput">Họ và tên (Người báo cáo)</label>
+            <input id="reporterInput" type="text" placeholder="Nhập họ và tên..." />
+          </div>
+        </div>
+
+        <div class="row-inline" style="margin-bottom:10px;">
+          <button class="btn btn-soft btn-sm" type="button" onclick="startNewNameInput()">➕ Nhập tên mới</button>
+          <button class="btn btn-soft btn-sm" type="button" onclick="renameSelectedProfile()">✏️ Sửa tên & cập nhật việc cũ</button>
+        </div>
+        <div class="muted-note" id="loginProfileStatus" style="margin-bottom:10px;">
+          Chọn tên sẵn có hoặc nhập tên mới rồi bấm "Vào làm việc" — dữ liệu công việc theo tên đó sẽ tự động đổ về.
         </div>
 
         <div class="field">
           <label for="folderLabelInput">Nơi lưu trữ trên máy</label>
           <div class="row-inline">
             <input id="folderLabelInput" type="text" value="Mặc định trình duyệt (Tải về / Tệp)" readonly />
-            <button class="btn btn-soft btn-sm" onclick="pickSaveFolder()">📁 Chọn</button>
+            <button class="btn btn-soft btn-sm" type="button" onclick="pickSaveFolder()">📁 Chọn</button>
           </div>
           <div class="muted-note">Lưu dữ liệu cục bộ riêng trên máy này; khi xuất file trên điện thoại có thể chọn thư mục/vị trí lưu tương ứng.</div>
         </div>
 
-        <div class="home-menu-grid">
-          <button class="btn btn-primary home-menu-btn" onclick="enterScreen('entry')">➕ Nhập công việc</button>
-          <button class="btn btn-soft home-menu-btn" onclick="enterScreen('list')">📋 Danh sách công việc</button>
-          <button class="btn btn-zalo home-menu-btn" onclick="enterScreen('export')">📤 Xuất file</button>
-        </div>
-
-        <div class="home-extra-row">
-          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openAdvancedModal()">⚙️ Nâng cao (Sao lưu năm • Chuyển máy • Nạp JSON • Xem năm cũ)</button>
-        </div>
+        <button class="btn btn-primary home-menu-btn" style="width:100%; margin-top:6px;" onclick="loginAndEnterWorkspace()">
+          🚀 Vào làm việc
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- MÀN HÌNH NHẬP CÔNG VIỆC -->
-  <section id="screen-entry" class="screen">
+  <!-- MÀN HÌNH LÀM VIỆC CHÍNH (TỰ ĐỘNG ĐỔ DỮ LIỆU THEO NGƯỜI ĐÃ CHỌN) -->
+  <section id="screen-workspace" class="screen">
     <div class="container">
-      <div class="card">
-        <div class="card-title">
-          <span>➕ Nhập công việc thực hiện</span>
-          <button class="btn btn-soft btn-sm" onclick="openPresetsModal()">⚙️ Việc mẫu</button>
+      <div class="card" style="padding:10px 12px;">
+        <div class="card-title" style="margin-bottom:8px;">
+          <span>👤 Đang làm việc: <b id="activeUserBanner">Chưa chọn</b></span>
+          <span class="muted-note" id="activeUserStatsNote">0 việc • Tổng SL: 0</span>
         </div>
-
-        <div class="muted-note" style="margin-bottom:8px;">
-          Người báo cáo: <b id="activeReporterEntry">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderEntry">Mặc định</b>
+        <div class="workspace-nav">
+          <button id="tab-entry" class="btn btn-soft nav-tab active-tab" onclick="switchSubpanel('entry')">➕ Nhập công việc</button>
+          <button id="tab-list" class="btn btn-soft nav-tab" onclick="switchSubpanel('list')">📋 Danh sách công việc</button>
+          <button id="tab-export" class="btn btn-soft nav-tab" onclick="switchSubpanel('export')">📤 Xuất file</button>
+          <button id="tab-advanced" class="btn btn-soft nav-tab" onclick="switchSubpanel('advanced')">⚙️ Nâng cao</button>
         </div>
+      </div>
 
-        <div class="field">
-          <label for="presetSelect">Chọn việc mẫu</label>
-          <select id="presetSelect" onchange="applyPreset()">
-            <option value="">-- Chọn việc mẫu hoặc nhập tự do --</option>
-          </select>
-        </div>
-
-        <div class="grid-3">
-          <div class="field">
-            <label for="dateInput">Ngày</label>
-            <input id="dateInput" type="date" />
+      <!-- TAB 1: NHẬP CÔNG VIỆC -->
+      <div id="subpanel-entry" class="subpanel active">
+        <div class="card">
+          <div class="card-title">
+            <span>➕ Nhập công việc thực hiện</span>
+            <button class="btn btn-soft btn-sm" onclick="openPresetsModal()">⚙️ Việc mẫu</button>
           </div>
+
+          <div class="muted-note" style="margin-bottom:8px;">
+            Người báo cáo: <b id="activeReporterEntry">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderEntry">Mặc định</b>
+          </div>
+
           <div class="field">
-            <label for="categoryInput">Nhóm việc</label>
-            <select id="categoryInput">
-              <option value="Chuyên môn">Chuyên môn</option>
-              <option value="Sửa chữa / Bảo trì">Sửa chữa / Bảo trì</option>
-              <option value="Quản trị hệ thống">Quản trị hệ thống</option>
-              <option value="Hồ sơ / Báo cáo">Hồ sơ / Báo cáo</option>
-              <option value="Khác">Khác</option>
+            <label for="presetSelect">Chọn việc mẫu</label>
+            <select id="presetSelect" onchange="applyPreset()">
+              <option value="">-- Chọn việc mẫu hoặc nhập tự do --</option>
             </select>
           </div>
-          <div class="field">
-            <label for="typeInput">Phân loại</label>
-            <select id="typeInput">
-              <option value="Thường xuyên">Thường xuyên</option>
-              <option value="Đột xuất">Đột xuất</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="field">
-          <label for="taskNameInput">Tên công việc</label>
-          <input id="taskNameInput" type="text" placeholder="Nhập nội dung công việc..." />
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="qtyInput">Số lượng</label>
-            <input id="qtyInput" type="number" step="any" value="1" />
+          <div class="grid-3">
+            <div class="field">
+              <label for="dateInput">Ngày</label>
+              <input id="dateInput" type="date" />
+            </div>
+            <div class="field">
+              <label for="categoryInput">Nhóm việc</label>
+              <select id="categoryInput">
+                <option value="Chuyên môn">Chuyên môn</option>
+                <option value="Sửa chữa / Bảo trì">Sửa chữa / Bảo trì</option>
+                <option value="Quản trị hệ thống">Quản trị hệ thống</option>
+                <option value="Hồ sơ / Báo cáo">Hồ sơ / Báo cáo</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="typeInput">Phân loại</label>
+              <select id="typeInput">
+                <option value="Thường xuyên">Thường xuyên</option>
+                <option value="Đột xuất">Đột xuất</option>
+              </select>
+            </div>
           </div>
-          <div class="field">
-            <label for="statusInput">Trạng thái</label>
-            <select id="statusInput">
-              <option value="Hoàn thành">Hoàn thành</option>
-              <option value="Đang xử lý">Đang xử lý</option>
-              <option value="Tạm hoãn">Tạm hoãn</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="field">
-          <label for="evidenceInput">Minh chứng (tự nén ảnh & nén gói khi xuất .zip)</label>
+          <div class="field">
+            <label for="taskNameInput">Tên công việc</label>
+            <input id="taskNameInput" type="text" placeholder="Nhập nội dung công việc..." />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="qtyInput">Số lượng</label>
+              <input id="qtyInput" type="number" step="any" value="1" />
+            </div>
+            <div class="field">
+              <label for="statusInput">Trạng thái</label>
+              <select id="statusInput">
+                <option value="Hoàn thành">Hoàn thành</option>
+                <option value="Đang xử lý">Đang xử lý</option>
+                <option value="Tạm hoãn">Tạm hoãn</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="evidenceInput">Minh chứng (tự nén ảnh & nén gói khi xuất .zip)</label>
+            <div class="row-inline">
+              <input id="evidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEvidenceFiles(this.files)" />
+              <button class="btn btn-soft btn-sm" onclick="clearEvidenceDraft()">✖</button>
+            </div>
+            <div class="muted-note" id="draftEvidenceNames">Chưa đính kèm minh chứng.</div>
+          </div>
+
+          <div class="field">
+            <label for="noteInput">Ghi chú</label>
+            <input id="noteInput" type="text" placeholder="Ghi chú thêm (nếu có)..." />
+          </div>
+
           <div class="row-inline">
-            <input id="evidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEvidenceFiles(this.files)" />
-            <button class="btn btn-soft btn-sm" onclick="clearEvidenceDraft()">✖</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="addTask()">💾 Lưu công việc</button>
+            <button class="btn btn-soft" onclick="switchSubpanel('list')">📋 Xem danh sách</button>
           </div>
-          <div class="muted-note" id="draftEvidenceNames">Chưa đính kèm minh chứng.</div>
         </div>
+      </div>
 
-        <div class="field">
-          <label for="noteInput">Ghi chú</label>
-          <input id="noteInput" type="text" placeholder="Ghi chú thêm (nếu có)..." />
+      <!-- TAB 2: DANH SÁCH CÔNG VIỆC -->
+      <div id="subpanel-list" class="subpanel">
+        <div class="card">
+          <div class="card-title">
+            <span>📋 Danh sách công việc</span>
+            <div class="row-inline">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:0.76rem;">
+                <input id="showAllUsersOnList" type="checkbox" style="width:auto;" onchange="renderAll()" />
+                <span>Xem cả mọi người trên máy</span>
+              </label>
+              <span class="muted-note" id="listCountText">0 mục</span>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="listPeriodTypeFilter">Xem theo</label>
+              <select id="listPeriodTypeFilter" onchange="onListPeriodTypeChange()">
+                <option value="Tuần">Tuần</option>
+                <option value="Tháng" selected>Tháng</option>
+                <option value="Quý">Quý</option>
+                <option value="Năm">Năm</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="listPeriodValFilter">Kỳ</label>
+              <select id="listPeriodValFilter" onchange="renderAll()"></select>
+            </div>
+            <div class="field">
+              <label for="listYearFilter">Năm</label>
+              <select id="listYearFilter" onchange="renderAll()"></select>
+            </div>
+          </div>
+
+          <div class="muted-note" id="listPeriodDesc" style="margin-bottom:8px;">Đang lọc: ...</div>
+          <div id="taskList" class="task-list"></div>
         </div>
+      </div>
 
-        <div class="row-inline">
-          <button class="btn btn-primary" style="flex:1;" onclick="addTask()">💾 Lưu công việc</button>
-          <button class="btn btn-soft" onclick="enterScreen('list')">📋 Danh sách</button>
+      <!-- TAB 3: XUẤT FILE -->
+      <div id="subpanel-export" class="subpanel">
+        <div class="card">
+          <div class="card-title">📤 Xuất file</div>
+
+          <div class="muted-note" style="margin-bottom:8px;">
+            Người báo cáo: <b id="activeReporterExport">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderExport">Mặc định</b>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="yearFilter">Năm</label>
+              <select id="yearFilter" onchange="renderAll()"></select>
+            </div>
+            <div class="field">
+              <label for="periodTypeFilter">Kỳ</label>
+              <select id="periodTypeFilter" onchange="onExportPeriodTypeChange()">
+                <option value="Tháng">Tháng</option>
+                <option value="Tuần">Tuần</option>
+                <option value="Quý">Quý</option>
+                <option value="Năm">Năm</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="periodValFilter">Số kỳ</label>
+              <select id="periodValFilter" onchange="renderAll()"></select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="typeFilter">Phân loại</label>
+              <select id="typeFilter" onchange="renderAll()">
+                <option value="Tất cả">Tất cả</option>
+                <option value="Thường xuyên">Thường xuyên</option>
+                <option value="Đột xuất">Đột xuất</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reporterFilter">Nhân sự</label>
+              <select id="reporterFilter" onchange="renderAll()">
+                <option value="Tất cả">Tất cả</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="targetInput">Chỉ tiêu KPI kỳ lọc</label>
+              <input id="targetInput" type="number" step="any" value="100" oninput="saveProfile(false); renderAll();" />
+            </div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-main" id="kpiSummaryMain">Dòng: 0 | Hoàn thành: 0/100 (0%) | Tổng SL: 0</div>
+            <div class="kpi-sub" id="kpiPeriodSub">Kỳ báo cáo: ...</div>
+          </div>
+
+          <div class="export-two-grid">
+            <button class="btn btn-primary" onclick="exportExcelFile()">📊 Xuất Excel</button>
+            <button class="btn btn-soft" onclick="exportZipOnly()">🗜️ Xuất minh chứng .zip</button>
+          </div>
+
+          <div class="muted-note" style="margin-top:8px;">
+            • Excel chuẩn v4.7 (4 sheet): <code>Bao_Cao_KPI_&lt;MãTên&gt;_&lt;Kỳ&gt;.xlsx</code>.<br/>
+            • Gói minh chứng nén ZIP: <code>Minh_Chung_&lt;MãTên&gt;_&lt;Kỳ&gt;.zip</code> (kèm <code>Danh_Sach_Minh_Chung.txt</code>).
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: NÂNG CAO -->
+      <div id="subpanel-advanced" class="subpanel">
+        <div class="card">
+          <div class="card-title">⚙️ Nâng cao — Sao lưu & Lưu trữ</div>
+
+          <div class="adv-section">
+            <div class="adv-title">1. Sao lưu theo năm</div>
+            <div class="row-inline">
+              <select id="backupYearSelect" style="max-width:160px;"></select>
+              <button class="btn btn-soft btn-sm" style="flex:1;" onclick="backupYearJson()">💾 Sao lưu năm (.json)</button>
+            </div>
+            <div class="muted-note" style="margin-top:6px;">Đóng gói riêng dữ liệu công việc của một năm ra file JSON để cất giữ.</div>
+          </div>
+
+          <div class="adv-section">
+            <div class="adv-title">2. Sao lưu toàn bộ để chuyển sang máy khác</div>
+            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="backupAllJson()">📦 Sao lưu toàn bộ (.json)</button>
+            <div class="muted-note" style="margin-top:6px;">Xuất toàn bộ nhật ký công việc (kèm minh chứng) và danh sách việc mẫu để chuyển sang thiết bị khác.</div>
+          </div>
+
+          <div class="adv-section">
+            <div class="adv-title">3. Nạp file JSON (Khôi phục)</div>
+            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="triggerRestorePicker()">📥 Nạp file JSON</button>
+            <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(this.files)" />
+            <div class="muted-note" style="margin-top:6px;">Nạp file `.json` đã sao lưu vào dữ liệu hiện tại (có thể chọn Gộp thêm hoặc Ghi đè).</div>
+          </div>
+
+          <div class="adv-section" style="margin-bottom:0;">
+            <div class="adv-title">4. View năm cũ (chỉ đọc — xem & xuất báo cáo/minh chứng)</div>
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="triggerArchiveViewPicker()">📖 Chọn file JSON năm cũ để view</button>
+            <input id="archiveJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleArchiveViewFile(this.files)" />
+            <div class="muted-note" style="margin-top:6px;">Chỉ mở để xem danh sách, xem minh chứng và xuất Excel / `.zip` — không sửa/xóa và không ảnh hưởng dữ liệu hiện tại.</div>
+          </div>
         </div>
       </div>
     </div>
   </section>
-
-  <!-- MÀN HÌNH DANH SÁCH CÔNG VIỆC -->
-  <section id="screen-list" class="screen">
-    <div class="container">
-      <div class="card">
-        <div class="card-title">
-          <span>📋 Danh sách công việc</span>
-          <span class="muted-note" id="listCountText">0 mục</span>
-        </div>
-
-        <div class="grid-3">
-          <div class="field">
-            <label for="listPeriodTypeFilter">Xem theo</label>
-            <select id="listPeriodTypeFilter" onchange="onListPeriodTypeChange()">
-              <option value="Tuần">Tuần</option>
-              <option value="Tháng" selected>Tháng</option>
-              <option value="Quý">Quý</option>
-              <option value="Năm">Năm</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="listPeriodValFilter">Kỳ</label>
-            <select id="listPeriodValFilter" onchange="renderAll()"></select>
-          </div>
-          <div class="field">
-            <label for="listYearFilter">Năm</label>
-            <select id="listYearFilter" onchange="renderAll()"></select>
-          </div>
-        </div>
-
-        <div class="muted-note" id="listPeriodDesc" style="margin-bottom:8px;">Đang lọc: ...</div>
-        <div id="taskList" class="task-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MÀN HÌNH XUẤT FILE (2 LỰA CHỌN: XUẤT EXCEL & XUẤT MINH CHỨNG .ZIP) -->
-  <section id="screen-export" class="screen">
-    <div class="container">
-      <div class="card">
-        <div class="card-title">📤 Xuất file</div>
-
-        <div class="muted-note" style="margin-bottom:8px;">
-          Người báo cáo: <b id="activeReporterExport">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderExport">Mặc định</b>
-        </div>
-
-        <div class="grid-3">
-          <div class="field">
-            <label for="yearFilter">Năm</label>
-            <select id="yearFilter" onchange="renderAll()"></select>
-          </div>
-          <div class="field">
-            <label for="periodTypeFilter">Kỳ</label>
-            <select id="periodTypeFilter" onchange="onExportPeriodTypeChange()">
-              <option value="Tháng">Tháng</option>
-              <option value="Tuần">Tuần</option>
-              <option value="Quý">Quý</option>
-              <option value="Năm">Năm</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="periodValFilter">Số kỳ</label>
-            <select id="periodValFilter" onchange="renderAll()"></select>
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <div class="field">
-            <label for="typeFilter">Phân loại</label>
-            <select id="typeFilter" onchange="renderAll()">
-              <option value="Tất cả">Tất cả</option>
-              <option value="Thường xuyên">Thường xuyên</option>
-              <option value="Đột xuất">Đột xuất</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="reporterFilter">Nhân sự</label>
-            <select id="reporterFilter" onchange="renderAll()">
-              <option value="Tất cả">Tất cả</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="targetInput">Chỉ tiêu KPI kỳ lọc</label>
-            <input id="targetInput" type="number" step="any" value="100" oninput="saveProfile(false); renderAll();" />
-          </div>
-        </div>
-
-        <div class="kpi-box">
-          <div class="kpi-main" id="kpiSummaryMain">Dòng: 0 | Hoàn thành: 0/100 (0%) | Tổng SL: 0</div>
-          <div class="kpi-sub" id="kpiPeriodSub">Kỳ báo cáo: ...</div>
-        </div>
-
-        <div class="export-two-grid">
-          <button class="btn btn-primary" onclick="exportExcelFile()">📊 Xuất Excel</button>
-          <button class="btn btn-soft" onclick="exportZipOnly()">🗜️ Xuất minh chứng .zip</button>
-        </div>
-
-        <div class="muted-note" style="margin-top:8px;">
-          • Excel chuẩn v4.7 (4 sheet): <code>Bao_Cao_KPI_&lt;MãTên&gt;_&lt;Kỳ&gt;.xlsx</code>.<br/>
-          • Gói minh chứng nén ZIP: <code>Minh_Chung_&lt;MãTên&gt;_&lt;Kỳ&gt;.zip</code> (kèm <code>Danh_Sach_Minh_Chung.txt</code>).
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MODAL NÂNG CAO -->
-  <div id="advancedModal" class="modal-backdrop" onclick="if(event.target===this) closeAdvancedModal()">
-    <div class="modal-card">
-      <div class="card-title">
-        <span>⚙️ Nâng cao — Sao lưu & Lưu trữ</span>
-        <button class="btn btn-soft btn-sm" onclick="closeAdvancedModal()">Đóng</button>
-      </div>
-
-      <div class="adv-section">
-        <div class="adv-title">1. Sao lưu theo năm</div>
-        <div class="row-inline">
-          <select id="backupYearSelect" style="max-width:160px;"></select>
-          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="backupYearJson()">💾 Sao lưu năm (.json)</button>
-        </div>
-        <div class="muted-note" style="margin-top:6px;">Đóng gói riêng dữ liệu công việc của một năm ra file JSON để cất giữ.</div>
-      </div>
-
-      <div class="adv-section">
-        <div class="adv-title">2. Sao lưu toàn bộ để chuyển sang máy khác</div>
-        <button class="btn btn-soft btn-sm" style="width:100%;" onclick="backupAllJson()">📦 Sao lưu toàn bộ (.json)</button>
-        <div class="muted-note" style="margin-top:6px;">Xuất toàn bộ nhật ký công việc (kèm minh chứng) và danh sách việc mẫu để chuyển sang thiết bị khác.</div>
-      </div>
-
-      <div class="adv-section">
-        <div class="adv-title">3. Nạp file JSON (Khôi phục)</div>
-        <button class="btn btn-soft btn-sm" style="width:100%;" onclick="triggerRestorePicker()">📥 Nạp file JSON</button>
-        <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(this.files)" />
-        <div class="muted-note" style="margin-top:6px;">Nạp file `.json` đã sao lưu vào dữ liệu hiện tại (có thể chọn Gộp thêm hoặc Ghi đè).</div>
-      </div>
-
-      <div class="adv-section" style="margin-bottom:0;">
-        <div class="adv-title">4. View năm cũ (chỉ đọc — xem & xuất báo cáo/minh chứng)</div>
-        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="triggerArchiveViewPicker()">📖 Chọn file JSON năm cũ để view</button>
-        <input id="archiveJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleArchiveViewFile(this.files)" />
-        <div class="muted-note" style="margin-top:6px;">Chỉ mở để xem danh sách, xem minh chứng và xuất Excel / `.zip` — không sửa/xóa và không ảnh hưởng dữ liệu hiện tại.</div>
-      </div>
-    </div>
-  </div>
 
   <!-- MODAL SỬA CÔNG VIỆC -->
   <div id="editTaskModal" class="modal-backdrop" onclick="if(event.target===this) closeEditTaskModal()">
@@ -847,6 +874,7 @@
 
   <script>
     const STORAGE_KEY_PROFILE = "kpi_web_purple_profile_v47_screens";
+    const STORAGE_KEY_PROFILES_LIST = "kpi_web_purple_profiles_list_v47";
     const DB_NAME = "kpi_web_purple_db_v47";
     const DB_VERSION = 1;
 
@@ -861,6 +889,8 @@
     let currentListTasks = [];
     let selectedFolderHandle = null;
     let activeEvidenceUrls = [];
+    let currentSubpanel = "entry";
+    let userLockedReporterFilter = false;
 
     let archiveTasks = null;
     let archiveLabel = "";
@@ -870,6 +900,10 @@
       targetKpi: "100",
       folderLabel: "Mặc định trình duyệt (Tải về / Tệp)"
     };
+
+    function normalizeNameKey(s) {
+      return String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
 
     function isArchiveViewMode() {
       return Array.isArray(archiveTasks);
@@ -891,14 +925,6 @@
         return archiveTasks.slice();
       }
       return await getAllFromStore("tasks");
-    }
-
-    function openAdvancedModal() {
-      document.getElementById("advancedModal").classList.add("open");
-    }
-
-    function closeAdvancedModal() {
-      document.getElementById("advancedModal").classList.remove("open");
     }
 
     function triggerArchiveViewPicker() {
@@ -924,8 +950,8 @@
         }));
         archiveLabel = data.archiveYear ? `Năm ${data.archiveYear} (${file.name})` : file.name;
         updateArchiveBanner();
-        closeAdvancedModal();
-        goScreen("list");
+        goScreen("workspace");
+        switchSubpanel("list");
         alert(`Đã mở chế độ xem chỉ đọc: ${file.name} (${archiveTasks.length} công việc). Dữ liệu hiện tại của bạn không bị thay đổi.`);
       } catch (_) {
         alert("Không đọc được file JSON năm cũ.");
@@ -940,57 +966,229 @@
       alert("Đã thoát chế độ xem năm cũ và quay về dữ liệu hiện tại.");
     }
 
-    function goScreen(screenName) {
-      if (isArchiveViewMode() && screenName === "entry") {
+    function switchSubpanel(panelName) {
+      if (isArchiveViewMode() && panelName === "entry") {
         alert("Đang ở chế độ xem năm cũ (chỉ đọc). Hãy bấm 'Thoát xem năm cũ' để nhập công việc hiện tại.");
         return;
       }
+      currentSubpanel = panelName;
+      document.querySelectorAll(".subpanel").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active-tab"));
 
+      const panel = document.getElementById(`subpanel-${panelName}`);
+      const tab = document.getElementById(`tab-${panelName}`);
+      if (panel) panel.classList.add("active");
+      if (tab) tab.classList.add("active-tab");
+
+      const repText = profile.reporterName || "Chưa nhập tên";
+      if (panelName === "entry") {
+        document.getElementById("activeReporterEntry").textContent = repText;
+        document.getElementById("activeFolderEntry").textContent = profile.folderLabel || "Mặc định";
+      } else if (panelName === "list" || panelName === "export") {
+        if (panelName === "export") {
+          document.getElementById("activeReporterExport").textContent = repText;
+          document.getElementById("activeFolderExport").textContent = profile.folderLabel || "Mặc định";
+        }
+        renderAll();
+      }
+    }
+
+    function goScreen(screenName) {
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       const target = document.getElementById(`screen-${screenName}`);
       if (target) target.classList.add("active");
 
-      const backBtn = document.getElementById("btnBackHome");
+      const switchBtn = document.getElementById("btnSwitchUser");
       const titleEl = document.getElementById("headerTitle");
       const subEl = document.getElementById("headerSub");
       const repText = profile.reporterName || "Chưa nhập tên";
 
       if (screenName === "login") {
-        backBtn.style.display = "none";
+        switchBtn.style.display = "none";
         titleEl.textContent = "KPI";
-        subEl.textContent = "Màn hình chính • Lưu riêng trên từng máy";
-      } else if (screenName === "entry") {
-        backBtn.style.display = "inline-flex";
-        titleEl.textContent = "KPI • Nhập việc";
-        subEl.textContent = `Người báo cáo: ${repText}`;
+        subEl.textContent = "Đăng nhập / Chọn hồ sơ • Lưu riêng trên từng máy";
+        refreshLoginProfilesUI();
+      } else {
+        switchBtn.style.display = "inline-flex";
+        titleEl.textContent = `KPI • ${repText}`;
+        subEl.textContent = isArchiveViewMode() ? `Chỉ đọc: ${archiveLabel}` : `Hồ sơ đang chọn: ${repText}`;
+        document.getElementById("activeUserBanner").textContent = repText;
         document.getElementById("activeReporterEntry").textContent = repText;
-        document.getElementById("activeFolderEntry").textContent = profile.folderLabel || "Mặc định";
-      } else if (screenName === "list") {
-        backBtn.style.display = "inline-flex";
-        titleEl.textContent = isArchiveViewMode() ? "KPI • Xem năm cũ" : "KPI • Danh sách";
-        subEl.textContent = isArchiveViewMode() ? `Chỉ đọc: ${archiveLabel}` : `Người báo cáo: ${repText}`;
-        renderAll();
-      } else if (screenName === "export") {
-        backBtn.style.display = "inline-flex";
-        titleEl.textContent = "KPI • Xuất file";
-        subEl.textContent = isArchiveViewMode() ? `Từ lưu trữ: ${archiveLabel}` : `Người báo cáo: ${repText}`;
         document.getElementById("activeReporterExport").textContent = repText;
+        document.getElementById("activeFolderEntry").textContent = profile.folderLabel || "Mặc định";
         document.getElementById("activeFolderExport").textContent = profile.folderLabel || "Mặc định";
+        switchSubpanel(currentSubpanel);
         renderAll();
       }
       updateArchiveBanner();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function enterScreen(screenName) {
-      saveProfile(false);
-      const nameVal = document.getElementById("reporterInput").value.trim();
-      if (!nameVal) {
-        alert("Vui lòng nhập Họ và tên trước khi vào tiếp nhé!");
-        document.getElementById("reporterInput").focus();
+    function logoutToLogin() {
+      goScreen("login");
+    }
+
+    function getProfilesList() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILES_LIST) || "[]");
+        return Array.isArray(raw) ? raw.filter(Boolean) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveProfilesList(names) {
+      const map = new Map();
+      for (const n of names) {
+        const clean = String(n || "").trim().replace(/\s+/g, " ");
+        if (!clean) continue;
+        const k = normalizeNameKey(clean);
+        if (!map.has(k)) map.set(k, clean);
+      }
+      const list = Array.from(map.values()).sort((a, b) => a.localeCompare(b, "vi"));
+      localStorage.setItem(STORAGE_KEY_PROFILES_LIST, JSON.stringify(list));
+      return list;
+    }
+
+    async function refreshLoginProfilesUI() {
+      let existing = getProfilesList();
+      if (profile.reporterName) existing.push(profile.reporterName);
+      if (db) {
+        const tasks = await getAllFromStore("tasks");
+        for (const t of tasks) {
+          if (t && t.reporter) existing.push(String(t.reporter));
+        }
+      }
+      const list = saveProfilesList(existing);
+
+      const sel = document.getElementById("profileSelect");
+      const inputEl = document.getElementById("reporterInput");
+      const activeKey = normalizeNameKey(profile.reporterName || inputEl.value);
+
+      sel.innerHTML = "";
+      let matched = false;
+      for (const name of list) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (activeKey && normalizeNameKey(name) === activeKey) {
+          opt.selected = true;
+          matched = true;
+        }
+        sel.appendChild(opt);
+      }
+
+      const newOpt = document.createElement("option");
+      newOpt.value = "__NEW__";
+      newOpt.textContent = "➕ Nhập tên mới...";
+      if (!matched && !list.length) {
+        newOpt.selected = true;
+      }
+      sel.appendChild(newOpt);
+
+      if (matched) {
+        inputEl.value = sel.value;
+      } else if (!inputEl.value.trim() && list.length) {
+        sel.value = list[0];
+        inputEl.value = list[0];
+      }
+    }
+
+    function onProfileSelectChange() {
+      const sel = document.getElementById("profileSelect");
+      const inputEl = document.getElementById("reporterInput");
+      if (sel.value === "__NEW__") {
+        inputEl.value = "";
+        inputEl.focus();
+        document.getElementById("loginProfileStatus").textContent =
+          "Đang nhập tên mới — nhập tên rồi bấm 'Vào làm việc' để tạo hồ sơ riêng.";
         return;
       }
-      goScreen(screenName);
+      inputEl.value = sel.value;
+      document.getElementById("loginProfileStatus").textContent =
+        `Đã chọn hồ sơ "${sel.value}" — bấm "Vào làm việc" để tải dữ liệu của người này.`;
+    }
+
+    function startNewNameInput() {
+      document.getElementById("profileSelect").value = "__NEW__";
+      const inputEl = document.getElementById("reporterInput");
+      inputEl.value = "";
+      inputEl.focus();
+      document.getElementById("loginProfileStatus").textContent =
+        "Hãy gõ tên người mới vào ô Họ và tên rồi bấm 'Vào làm việc'.";
+    }
+
+    async function renameSelectedProfile() {
+      const sel = document.getElementById("profileSelect");
+      const inputEl = document.getElementById("reporterInput");
+      const oldName = sel.value && sel.value !== "__NEW__" ? sel.value.trim() : profile.reporterName.trim();
+      const newName = inputEl.value.trim().replace(/\s+/g, " ");
+
+      if (!oldName) {
+        alert("Hãy chọn một tên có sẵn trong danh sách để sửa tên.");
+        return;
+      }
+      if (!newName) {
+        alert("Vui lòng nhập tên mới trước khi bấm sửa tên.");
+        inputEl.focus();
+        return;
+      }
+      if (normalizeNameKey(oldName) === normalizeNameKey(newName)) {
+        alert("Tên mới đang trùng với tên cũ.");
+        return;
+      }
+
+      const ok = confirm(
+        `Đổi tên "${oldName}" thành "${newName}"?\n` +
+        `Tên trong các công việc đã làm của "${oldName}" cũng sẽ được cập nhật theo.`
+      );
+      if (!ok) return;
+
+      let updatedTasks = 0;
+      if (db) {
+        const tasks = await getAllFromStore("tasks");
+        for (const t of tasks) {
+          if (normalizeNameKey(t.reporter) === normalizeNameKey(oldName)) {
+            t.reporter = newName;
+            await putToStore("tasks", t);
+            updatedTasks += 1;
+          }
+        }
+      }
+
+      const nextList = getProfilesList().filter(n => normalizeNameKey(n) !== normalizeNameKey(oldName));
+      nextList.push(newName);
+      saveProfilesList(nextList);
+
+      if (normalizeNameKey(profile.reporterName) === normalizeNameKey(oldName)) {
+        profile.reporterName = newName;
+        localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+      }
+
+      await refreshLoginProfilesUI();
+      document.getElementById("loginProfileStatus").textContent =
+        `Đã đổi "${oldName}" → "${newName}" và cập nhật ${updatedTasks} công việc cũ.`;
+      await renderAll();
+    }
+
+    async function loginAndEnterWorkspace() {
+      const inputEl = document.getElementById("reporterInput");
+      const nameVal = inputEl.value.trim().replace(/\s+/g, " ");
+      if (!nameVal) {
+        alert("Vui lòng chọn tên hoặc nhập Họ và tên trước khi vào làm việc!");
+        inputEl.focus();
+        return;
+      }
+
+      profile.reporterName = nameVal;
+      saveProfile(false);
+      const list = getProfilesList();
+      list.push(nameVal);
+      saveProfilesList(list);
+
+      userLockedReporterFilter = false;
+      currentSubpanel = "entry";
+      goScreen("workspace");
     }
 
     function openDB() {
@@ -1069,14 +1267,14 @@
     }
 
     function saveProfile(showBadge) {
-      profile.reporterName = document.getElementById("reporterInput").value.trim();
+      profile.reporterName = document.getElementById("reporterInput").value.trim() || profile.reporterName;
       profile.targetKpi = document.getElementById("targetInput").value.trim() || "100";
       profile.folderLabel = document.getElementById("folderLabelInput").value.trim();
       localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
 
       if (showBadge) {
         const badge = document.getElementById("autoSaveBadge");
-        badge.textContent = profile.reporterName ? "Đã tự lưu tên" : "Tự động lưu tên";
+        badge.textContent = profile.reporterName ? "Đã tự lưu tên" : "Hồ sơ riêng trên máy";
       }
     }
 
@@ -1180,9 +1378,11 @@
           await clearStore("presets");
         }
 
+        const namesToAdd = getProfilesList();
         for (const t of importedTasks) {
           const cleanTask = { ...t };
           delete cleanTask.id;
+          if (cleanTask.reporter) namesToAdd.push(String(cleanTask.reporter));
           await addToStore("tasks", cleanTask);
         }
 
@@ -1193,6 +1393,7 @@
         }
 
         if (data.profile && typeof data.profile === "object") {
+          if (data.profile.reporterName) namesToAdd.push(String(data.profile.reporterName));
           if (data.profile.reporterName && !profile.reporterName) {
             profile.reporterName = data.profile.reporterName;
           }
@@ -1202,8 +1403,8 @@
           localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
           loadProfile();
         }
+        saveProfilesList(namesToAdd);
 
-        closeAdvancedModal();
         await loadPresetsToSelect();
         await renderAll();
         alert(
@@ -1491,7 +1692,7 @@
         return;
       }
       saveProfile(false);
-      const reporter = profile.reporterName || document.getElementById("reporterInput").value.trim();
+      const reporter = (profile.reporterName || document.getElementById("reporterInput").value || "").trim();
       const work_date = document.getElementById("dateInput").value.trim();
       const category = document.getElementById("categoryInput").value;
       const task_type = document.getElementById("typeInput").value;
@@ -1711,17 +1912,34 @@
       `).join("");
     }
 
+    function getUserScopedTasks(allTasks, activeName) {
+      const activeKey = normalizeNameKey(activeName);
+      if (!activeKey) return allTasks;
+      return allTasks.filter(t => normalizeNameKey(t.reporter) === activeKey);
+    }
+
     async function renderAll() {
       const allTasks = await getActiveTasksSource();
-      refreshReporterFilter(allTasks);
+      const activeName = (profile.reporterName || "").trim();
+      const userTasks = getUserScopedTasks(allTasks, activeName);
+      const userTotalQty = userTasks.reduce((s, x) => s + (parseFloat(x.quantity) || 0), 0);
+
+      document.getElementById("activeUserBanner").textContent = activeName || "Chưa chọn";
+      document.getElementById("activeUserStatsNote").textContent =
+        `${userTasks.length} việc • Tổng SL: ${userTotalQty}`;
+
+      refreshReporterFilter(allTasks, activeName);
+
+      const showAllOnList = document.getElementById("showAllUsersOnList").checked;
+      const listBaseTasks = showAllOnList ? allTasks : userTasks;
 
       const listYear = parseInt(document.getElementById("listYearFilter").value, 10);
       const listPtype = document.getElementById("listPeriodTypeFilter").value;
       const listPval = document.getElementById("listPeriodValFilter").value;
       document.getElementById("listPeriodDesc").textContent =
-        `Đang xem: ${formatPeriodText(listYear, listPtype, listPval)}`;
+        `Đang xem (${showAllOnList ? "Tất cả trên máy" : activeName || "Hồ sơ hiện tại"}): ${formatPeriodText(listYear, listPtype, listPval)}`;
 
-      currentListTasks = allTasks
+      currentListTasks = listBaseTasks
         .filter(t => matchesPeriod(t, listYear, listPtype, listPval))
         .sort((a, b) => (b.work_date || "").localeCompare(a.work_date || "") || (b.id - a.id));
 
@@ -1736,29 +1954,47 @@
       currentFilteredTasks = allTasks.filter(t => {
         if (!matchesPeriod(t, selYear, ptype, pval)) return false;
         if (ftype !== "Tất cả" && t.task_type !== ftype) return false;
-        if (frep !== "Tất cả" && (t.reporter || "").trim() !== frep) return false;
+        if (frep !== "Tất cả" && normalizeNameKey(t.reporter) !== normalizeNameKey(frep)) return false;
         return true;
       }).sort((a, b) => (b.work_date || "").localeCompare(a.work_date || "") || (b.id - a.id));
 
       updateKpiBox(currentFilteredTasks);
     }
 
-    function refreshReporterFilter(allTasks) {
+    function refreshReporterFilter(allTasks, activeName) {
       const repSel = document.getElementById("reporterFilter");
       const prev = repSel.value;
       const names = Array.from(new Set(
         allTasks.map(t => (t.reporter || "").trim()).filter(Boolean)
-      )).sort();
+      )).sort((a, b) => a.localeCompare(b, "vi"));
 
       repSel.innerHTML = '<option value="Tất cả">Tất cả</option>';
       for (const n of names) {
         const opt = document.createElement("option");
         opt.value = n;
         opt.textContent = n;
-        if (n === prev) opt.selected = true;
         repSel.appendChild(opt);
       }
+
+      if (!userLockedReporterFilter && activeName) {
+        const matchOpt = Array.from(repSel.options).find(
+          o => normalizeNameKey(o.value) === normalizeNameKey(activeName)
+        );
+        if (matchOpt) {
+          repSel.value = matchOpt.value;
+          return;
+        }
+      }
+      if (prev && Array.from(repSel.options).some(o => o.value === prev)) {
+        repSel.value = prev;
+      }
     }
+
+    document.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "reporterFilter") {
+        userLockedReporterFilter = true;
+      }
+    });
 
     function updateKpiBox(list) {
       const totalRows = list.length;
@@ -1904,7 +2140,10 @@
 
     function buildExcelBlob(list) {
       saveProfile(false);
-      const reporterName = profile.reporterName || "";
+      const selectedRep = document.getElementById("reporterFilter").value;
+      const reporterName = (selectedRep && selectedRep !== "Tất cả")
+        ? selectedRep
+        : (profile.reporterName || "");
       const nameCode = getNameInitials(reporterName);
       const periodDesc = getPeriodDescription();
       const periodTag = getPeriodFileTag();
@@ -2027,7 +2266,10 @@
     }
 
     async function buildEvidenceZipBlob(list) {
-      const reporterName = profile.reporterName || "";
+      const selectedRep = document.getElementById("reporterFilter").value;
+      const reporterName = (selectedRep && selectedRep !== "Tất cả")
+        ? selectedRep
+        : (profile.reporterName || "");
       const nameCode = getNameInitials(reporterName);
       const periodTag = getPeriodFileTag();
       const folderTag = `Minh_Chung_${nameCode}_${periodTag}`;
@@ -2112,6 +2354,7 @@
       loadProfile();
       initDateAndFilters();
       await loadPresetsToSelect();
+      await refreshLoginProfilesUI();
       await renderAll();
       goScreen("login");
     });
