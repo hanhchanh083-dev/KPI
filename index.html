@@ -855,7 +855,15 @@
           <input id="newPresetQty" type="number" step="any" value="1" />
         </div>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="addPreset()">➕ Thêm việc mẫu</button>
+      <div class="row-inline" style="margin-top:4px;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="addPreset()">➕ Thêm việc mẫu</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="exportPresetsJson()">📤 Xuất việc mẫu</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="triggerImportPresetsJson()">📥 Nhập việc mẫu</button>
+        <input id="importPresetsJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleImportPresetsJson(this.files)" />
+      </div>
+      <div class="muted-note" style="margin-top:6px;">
+        Xuất/nhập riêng danh mục việc mẫu (`.json`) để giữ lại khi đổi code hoặc chuyển máy.
+      </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
       <div id="presetItemsList" class="task-list"></div>
     </div>
@@ -1858,6 +1866,96 @@
       await deleteFromStore("presets", id);
       await loadPresetsToSelect();
       await renderPresetsList();
+    }
+
+    async function exportPresetsJson() {
+      const presets = sortPresetsByGroupAndName(await getAllFromStore("presets"));
+      if (!presets.length) {
+        alert("Chưa có việc mẫu nào để xuất.");
+        return;
+      }
+
+      const payload = {
+        app: "KPI_Web_PWA",
+        type: "PRESETS_ONLY",
+        exportedAt: new Date().toISOString(),
+        presets: presets.map(({ category, task_type, task_name, default_qty }) => ({
+          category: category || "Chuyên môn",
+          task_type: task_type || "Thường xuyên",
+          task_name: task_name || "",
+          default_qty: parseFloat(default_qty) || 1
+        }))
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json;charset=utf-8"
+      });
+      triggerDownload(blob, "Viec_Mau_KPI.json");
+    }
+
+    function triggerImportPresetsJson() {
+      const input = document.getElementById("importPresetsJsonInput");
+      if (!input) return;
+      input.value = "";
+      input.click();
+    }
+
+    async function handleImportPresetsJson(fileList) {
+      const file = fileList && fileList[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const rawList = Array.isArray(parsed)
+          ? parsed
+          : (Array.isArray(parsed.presets) ? parsed.presets : []);
+
+        const cleanItems = rawList
+          .map(p => ({
+            category: String(p.category || "Chuyên môn").trim(),
+            task_type: String(p.task_type || "Thường xuyên").trim(),
+            task_name: String(p.task_name || "").trim(),
+            default_qty: parseFloat(p.default_qty) || 1
+          }))
+          .filter(p => p.task_name);
+
+        if (!cleanItems.length) {
+          alert("File JSON không chứa danh sách việc mẫu hợp lệ.");
+          return;
+        }
+
+        const replaceMode = confirm(
+          `Tìm thấy ${cleanItems.length} việc mẫu trong file.\n` +
+          "Bấm OK để GHI ĐÈ toàn bộ việc mẫu hiện tại,\n" +
+          "hoặc bấm Cancel để GỘP THÊM (tự bỏ qua tên đã trùng)."
+        );
+
+        if (replaceMode) {
+          await clearStore("presets");
+          for (const item of cleanItems) {
+            await addToStore("presets", item);
+          }
+        } else {
+          const existing = await getAllFromStore("presets");
+          const existingKeys = new Set(
+            existing.map(x => `${String(x.task_name || "").trim().toLowerCase()}||${String(x.category || "").trim().toLowerCase()}`)
+          );
+          for (const item of cleanItems) {
+            const key = `${item.task_name.toLowerCase()}||${item.category.toLowerCase()}`;
+            if (!existingKeys.has(key)) {
+              await addToStore("presets", item);
+              existingKeys.add(key);
+            }
+          }
+        }
+
+        await loadPresetsToSelect();
+        await renderPresetsList();
+        alert(`Đã nhập xong ${cleanItems.length} việc mẫu.`);
+      } catch (_) {
+        alert("Không đọc được file JSON việc mẫu. Vui lòng kiểm tra lại định dạng file.");
+      }
     }
 
     function sortPresetsByGroupAndName(presets) {
