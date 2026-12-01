@@ -191,6 +191,7 @@
       justify-content: center;
       gap: 6px;
       transition: transform 0.08s ease;
+      text-decoration: none;
     }
 
     .btn:active {
@@ -788,6 +789,7 @@
     let currentFilteredTasks = [];
     let currentListTasks = [];
     let selectedFolderHandle = null;
+    let activeEvidenceUrls = [];
 
     let profile = {
       reporterName: "",
@@ -1546,28 +1548,83 @@
       }).join("");
     }
 
+    function revokeEvidenceUrls() {
+      for (const u of activeEvidenceUrls) {
+        try { URL.revokeObjectURL(u); } catch (_) {}
+      }
+      activeEvidenceUrls = [];
+    }
+
+    function dataUrlToBlob(dataUrl, fallbackType = "application/octet-stream") {
+      if (!dataUrl || !dataUrl.includes(",")) return null;
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/data:([^;]+);base64/i);
+      const mime = (mimeMatch && mimeMatch[1]) || fallbackType;
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
     async function viewTaskEvidences(taskId) {
+      revokeEvidenceUrls();
       const all = await getAllFromStore("tasks");
       const task = all.find(x => x.id === taskId);
       const area = document.getElementById("evidencePreviewArea");
       area.innerHTML = "";
 
-      if (!task || !task.evidencesData || !task.evidencesData.length) {
-        area.innerHTML = '<div class="muted-note">Không có minh chứng đính kèm.</div>';
+      if (!task || !Array.isArray(task.evidencesData) || !task.evidencesData.length) {
+        area.innerHTML = '<div class="muted-note">Không có minh chứng đính kèm (hoặc dữ liệu cũ chỉ lưu tên file).</div>';
       } else {
         for (const ev of task.evidencesData) {
-          const isImg = (ev.type || "").startsWith("image/") || /\.(png|jpg|jpeg|webp)$/i.test(ev.name);
           const card = document.createElement("div");
           card.className = "task-item";
-          card.innerHTML = `<div class="task-name">📎 ${escapeHtml(ev.name)}</div>`;
-          if (isImg && ev.dataUrl) {
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "task-name";
+          titleEl.textContent = `📎 ${ev.name || "Minh chứng"}`;
+          card.appendChild(titleEl);
+
+          if (!ev.dataUrl) {
+            const noteEl = document.createElement("div");
+            noteEl.className = "muted-note";
+            noteEl.style.marginTop = "6px";
+            noteEl.textContent = "Tệp này không có nội dung lưu kèm để xem trực tiếp.";
+            card.appendChild(noteEl);
+            area.appendChild(card);
+            continue;
+          }
+
+          const blob = dataUrlToBlob(ev.dataUrl, ev.type);
+          const objUrl = blob ? URL.createObjectURL(blob) : ev.dataUrl;
+          if (blob) activeEvidenceUrls.push(objUrl);
+
+          const isImg = (ev.type || "").startsWith("image/") || /\.(png|jpg|jpeg|webp|gif)$/i.test(ev.name || "");
+          if (isImg) {
             const img = document.createElement("img");
-            img.src = ev.dataUrl;
+            img.src = objUrl;
+            img.alt = ev.name || "Minh chứng";
             img.style.maxWidth = "100%";
             img.style.borderRadius = "10px";
             img.style.marginTop = "8px";
+            img.style.display = "block";
             card.appendChild(img);
           }
+
+          const actionRow = document.createElement("div");
+          actionRow.style.marginTop = "8px";
+          const openLink = document.createElement("a");
+          openLink.href = objUrl;
+          openLink.target = "_blank";
+          openLink.rel = "noopener";
+          openLink.className = "btn btn-soft btn-sm";
+          openLink.textContent = isImg ? "🔍 Mở ảnh riêng" : "📂 Mở / Tải tệp";
+          actionRow.appendChild(openLink);
+          card.appendChild(actionRow);
+
           area.appendChild(card);
         }
       }
@@ -1575,6 +1632,7 @@
     }
 
     function closeEvidenceModal() {
+      revokeEvidenceUrls();
       document.getElementById("evidenceModal").classList.remove("open");
     }
 
