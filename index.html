@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6d28d9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KPI" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <title>KPI</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #f5f3ff;
+      --bg-card: #ffffff;
+      --bg-soft: #ede9fe;
+      --purple-900: #4c1d95;
+      --purple-700: #6d28d9;
+      --purple-600: #7c3aed;
+      --purple-100: #ddd6fe;
+      --text-main: #1e1b4b;
+      --text-muted: #5b547d;
+      --border: #ddd6fe;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --warn: #b45309;
+      --shadow: 0 6px 20px rgba(109, 40, 217, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      padding-bottom: 36px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--purple-900), var(--purple-600));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 16px rgba(76, 29, 149, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #4c1d95;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 3px 0 0;
+      font-size: 0.75rem;
+      color: var(--purple-100);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--purple-900);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid #c4b5fd;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--purple-600);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--purple-700);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--purple-900);
+    }
+
+    .btn-soft {
+      background: var(--bg-soft);
+      color: var(--purple-900);
+      border: 1px solid var(--purple-100);
+    }
+
+    .btn-zalo {
+      background: #5b21b6;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .home-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .home-menu-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .backup-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .home-menu-btn {
+      padding: 15px 14px;
+      border-radius: 13px;
+      font-size: 0.94rem;
+    }
+
+    .export-two-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .export-two-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-box {
+      background: linear-gradient(135deg, #f3e8ff, #ede9fe);
+      border: 1px solid #c4b5fd;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 6px;
+    }
+
+    .kpi-main {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--purple-900);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      border: 1px solid var(--border);
+      background: #fcfaff;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .task-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-type {
+      background: var(--bg-soft);
+      color: var(--purple-900);
+    }
+
+    .badge-done {
+      background: #dcfce7;
+      color: var(--ok);
+    }
+
+    .badge-doing {
+      background: #fef3c7;
+      color: var(--warn);
+    }
+
+    .badge-hold {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .task-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    .task-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .muted-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .saved-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ok);
+      background: #dcfce7;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 27, 75, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(30, 27, 75, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-box">
+      <img src="./icon-192.png" alt="KPI" class="brand-icon" onerror="this.style.display='none'" />
+      <div>
+        <h1 id="headerTitle">KPI</h1>
+        <p id="headerSub">Màn hình chính • Lưu riêng trên từng máy</p>
+      </div>
+    </div>
+    <button id="btnBackHome" class="btn btn-soft btn-sm" style="display:none;" onclick="goScreen('login')">🏠 Màn hình chính</button>
+  </header>
+
+  <!-- MÀN HÌNH CHÍNH (3 TÙY CHỌN + SAO LƯU / KHÔI PHỤC) -->
+  <section id="screen-login" class="screen active">
+    <div class="container">
+      <div class="card">
+        <div class="card-title">
+          <span>🔐 Thông tin người báo cáo & Nơi lưu trữ</span>
+          <span class="saved-pill" id="autoSaveBadge">Tự động lưu tên</span>
+        </div>
+
+        <div class="field">
+          <label for="reporterInput">Họ và tên (cũng là Người báo cáo)</label>
+          <input id="reporterInput" type="text" placeholder="Nhập họ và tên của bạn..." oninput="saveProfile(true)" onchange="saveProfile(false)" />
+          <div class="muted-note">Tên này được tự động lưu trên máy và dùng làm Người báo cáo khi lưu việc & xuất báo cáo.</div>
+        </div>
+
+        <div class="field">
+          <label for="folderLabelInput">Nơi lưu trữ trên máy</label>
+          <div class="row-inline">
+            <input id="folderLabelInput" type="text" value="Mặc định trình duyệt (Tải về / Tệp)" readonly />
+            <button class="btn btn-soft btn-sm" onclick="pickSaveFolder()">📁 Chọn</button>
+          </div>
+          <div class="muted-note">Lưu dữ liệu cục bộ riêng trên máy này; khi xuất file trên điện thoại có thể chọn thư mục/vị trí lưu tương ứng.</div>
+        </div>
+
+        <div class="home-menu-grid">
+          <button class="btn btn-primary home-menu-btn" onclick="enterScreen('entry')">➕ Nhập công việc</button>
+          <button class="btn btn-soft home-menu-btn" onclick="enterScreen('list')">📋 Danh sách công việc</button>
+          <button class="btn btn-zalo home-menu-btn" onclick="enterScreen('export')">📤 Xuất file</button>
+        </div>
+
+        <div class="backup-grid">
+          <button class="btn btn-soft btn-sm" onclick="backupDataJson()">💾 Sao lưu dữ liệu (.json)</button>
+          <button class="btn btn-soft btn-sm" onclick="triggerRestorePicker()">♻️ Khôi phục dữ liệu (.json)</button>
+          <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(this.files)" />
+        </div>
+        <div class="muted-note" style="margin-top:6px;">
+          Sao lưu toàn bộ công việc (kèm minh chứng) và việc mẫu ra file JSON để cất giữ hoặc nạp lại trên máy khác.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH NHẬP CÔNG VIỆC -->
+  <section id="screen-entry" class="screen">
+    <div class="container">
+      <div class="card">
+        <div class="card-title">
+          <span>➕ Nhập công việc thực hiện</span>
+          <button class="btn btn-soft btn-sm" onclick="openPresetsModal()">⚙️ Việc mẫu</button>
+        </div>
+
+        <div class="muted-note" style="margin-bottom:8px;">
+          Người báo cáo: <b id="activeReporterEntry">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderEntry">Mặc định</b>
+        </div>
+
+        <div class="field">
+          <label for="presetSelect">Chọn việc mẫu</label>
+          <select id="presetSelect" onchange="applyPreset()">
+            <option value="">-- Chọn việc mẫu hoặc nhập tự do --</option>
+          </select>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="dateInput">Ngày</label>
+            <input id="dateInput" type="date" />
+          </div>
+          <div class="field">
+            <label for="categoryInput">Nhóm việc</label>
+            <select id="categoryInput">
+              <option value="Chuyên môn">Chuyên môn</option>
+              <option value="Sửa chữa / Bảo trì">Sửa chữa / Bảo trì</option>
+              <option value="Quản trị hệ thống">Quản trị hệ thống</option>
+              <option value="Hồ sơ / Báo cáo">Hồ sơ / Báo cáo</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="typeInput">Phân loại</label>
+            <select id="typeInput">
+              <option value="Thường xuyên">Thường xuyên</option>
+              <option value="Đột xuất">Đột xuất</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskNameInput">Tên công việc</label>
+          <input id="taskNameInput" type="text" placeholder="Nhập nội dung công việc..." />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="qtyInput">Số lượng</label>
+            <input id="qtyInput" type="number" step="any" value="1" />
+          </div>
+          <div class="field">
+            <label for="statusInput">Trạng thái</label>
+            <select id="statusInput">
+              <option value="Hoàn thành">Hoàn thành</option>
+              <option value="Đang xử lý">Đang xử lý</option>
+              <option value="Tạm hoãn">Tạm hoãn</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="evidenceInput">Ảnh / file minh chứng (chụp hoặc chọn nhiều file)</label>
+          <div class="row-inline">
+            <input id="evidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEvidenceFiles(this.files)" />
+            <button class="btn btn-soft btn-sm" onclick="clearEvidenceDraft()">✖</button>
+          </div>
+          <div class="muted-note" id="draftEvidenceNames">Chưa đính kèm minh chứng.</div>
+        </div>
+
+        <div class="field">
+          <label for="noteInput">Ghi chú</label>
+          <input id="noteInput" type="text" placeholder="Ghi chú thêm (nếu có)..." />
+        </div>
+
+        <div class="row-inline">
+          <button class="btn btn-primary" style="flex:1;" onclick="addTask()">💾 Lưu công việc</button>
+          <button class="btn btn-soft" onclick="enterScreen('list')">📋 Danh sách</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH DANH SÁCH CÔNG VIỆC -->
+  <section id="screen-list" class="screen">
+    <div class="container">
+      <div class="card">
+        <div class="card-title">
+          <span>📋 Danh sách công việc</span>
+          <span class="muted-note" id="listCountText">0 mục</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="listPeriodTypeFilter">Xem theo</label>
+            <select id="listPeriodTypeFilter" onchange="onListPeriodTypeChange()">
+              <option value="Tuần">Tuần</option>
+              <option value="Tháng" selected>Tháng</option>
+              <option value="Quý">Quý</option>
+              <option value="Năm">Năm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="listPeriodValFilter">Kỳ</label>
+            <select id="listPeriodValFilter" onchange="renderAll()"></select>
+          </div>
+          <div class="field">
+            <label for="listYearFilter">Năm</label>
+            <select id="listYearFilter" onchange="renderAll()"></select>
+          </div>
+        </div>
+
+        <div class="muted-note" id="listPeriodDesc" style="margin-bottom:8px;">Đang lọc: ...</div>
+        <div id="taskList" class="task-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH XUẤT FILE (2 LỰA CHỌN: XUẤT EXCEL & XUẤT MINH CHỨNG .ZIP) -->
+  <section id="screen-export" class="screen">
+    <div class="container">
+      <div class="card">
+        <div class="card-title">📤 Xuất file</div>
+
+        <div class="muted-note" style="margin-bottom:8px;">
+          Người báo cáo: <b id="activeReporterExport">Chưa nhập tên</b> • Nơi lưu: <b id="activeFolderExport">Mặc định</b>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="yearFilter">Năm</label>
+            <select id="yearFilter" onchange="renderAll()"></select>
+          </div>
+          <div class="field">
+            <label for="periodTypeFilter">Kỳ</label>
+            <select id="periodTypeFilter" onchange="onExportPeriodTypeChange()">
+              <option value="Tháng">Tháng</option>
+              <option value="Tuần">Tuần</option>
+              <option value="Quý">Quý</option>
+              <option value="Năm">Năm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="periodValFilter">Số kỳ</label>
+            <select id="periodValFilter" onchange="renderAll()"></select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="typeFilter">Phân loại</label>
+            <select id="typeFilter" onchange="renderAll()">
+              <option value="Tất cả">Tất cả</option>
+              <option value="Thường xuyên">Thường xuyên</option>
+              <option value="Đột xuất">Đột xuất</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reporterFilter">Nhân sự</label>
+            <select id="reporterFilter" onchange="renderAll()">
+              <option value="Tất cả">Tất cả</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="targetInput">Chỉ tiêu KPI kỳ lọc</label>
+            <input id="targetInput" type="number" step="any" value="100" oninput="saveProfile(false); renderAll();" />
+          </div>
+        </div>
+
+        <div class="kpi-box">
+          <div class="kpi-main" id="kpiSummaryMain">Dòng: 0 | Hoàn thành: 0/100 (0%) | Tổng SL: 0</div>
+          <div class="kpi-sub" id="kpiPeriodSub">Kỳ báo cáo: ...</div>
+        </div>
+
+        <div class="export-two-grid">
+          <button class="btn btn-primary" onclick="exportExcelFile()">📊 Xuất Excel</button>
+          <button class="btn btn-soft" onclick="exportZipOnly()">🗜️ Xuất minh chứng .zip</button>
+        </div>
+
+        <div class="muted-note" style="margin-top:8px;">
+          • Excel chuẩn v4.7 (4 sheet): <code>Bao_Cao_KPI_&lt;MãTên&gt;_&lt;Kỳ&gt;.xlsx</code>.<br/>
+          • Gói minh chứng: <code>Minh_Chung_&lt;MãTên&gt;_&lt;Kỳ&gt;.zip</code> (kèm <code>Danh_Sach_Minh_Chung.txt</code>).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL SỬA CÔNG VIỆC -->
+  <div id="editTaskModal" class="modal-backdrop" onclick="if(event.target===this) closeEditTaskModal()">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>✏️ Sửa dòng công việc</span>
+        <button class="btn btn-soft btn-sm" onclick="closeEditTaskModal()">Đóng</button>
+      </div>
+
+      <div class="field">
+        <label for="editReporterInput">Người báo cáo</label>
+        <input id="editReporterInput" type="text" />
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="editDateInput">Ngày</label>
+          <input id="editDateInput" type="date" />
+        </div>
+        <div class="field">
+          <label for="editCategoryInput">Nhóm việc</label>
+          <select id="editCategoryInput">
+            <option value="Chuyên môn">Chuyên môn</option>
+            <option value="Sửa chữa / Bảo trì">Sửa chữa / Bảo trì</option>
+            <option value="Quản trị hệ thống">Quản trị hệ thống</option>
+            <option value="Hồ sơ / Báo cáo">Hồ sơ / Báo cáo</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editTypeInput">Phân loại</label>
+          <select id="editTypeInput">
+            <option value="Thường xuyên">Thường xuyên</option>
+            <option value="Đột xuất">Đột xuất</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="editTaskNameInput">Tên công việc</label>
+        <input id="editTaskNameInput" type="text" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="editQtyInput">Số lượng</label>
+          <input id="editQtyInput" type="number" step="any" />
+        </div>
+        <div class="field">
+          <label for="editStatusInput">Trạng thái</label>
+          <select id="editStatusInput">
+            <option value="Hoàn thành">Hoàn thành</option>
+            <option value="Đang xử lý">Đang xử lý</option>
+            <option value="Tạm hoãn">Tạm hoãn</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="editEvidenceInput">Thêm / thay minh chứng (nếu muốn)</label>
+        <div class="row-inline">
+          <input id="editEvidenceInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleEditEvidenceFiles(this.files)" />
+          <button class="btn btn-soft btn-sm" onclick="clearEditEvidenceDraft()">Xóa MC</button>
+        </div>
+        <div class="muted-note" id="editEvidenceNames">Không có minh chứng.</div>
+      </div>
+
+      <div class="field">
+        <label for="editNoteInput">Ghi chú</label>
+        <input id="editNoteInput" type="text" />
+      </div>
+
+      <div class="row-inline" style="margin-top:8px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="saveEditedTask()">💾 Lưu thay đổi</button>
+        <button class="btn btn-soft" onclick="closeEditTaskModal()">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VIỆC MẪU -->
+  <div id="presetsModal" class="modal-backdrop" onclick="if(event.target===this) closePresetsModal()">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>⚙️ Danh mục việc mẫu</span>
+        <button class="btn btn-soft btn-sm" onclick="closePresetsModal()">Đóng</button>
+      </div>
+      <div class="field">
+        <label for="newPresetName">Tên công việc chuẩn</label>
+        <input id="newPresetName" type="text" placeholder="Ví dụ: Kiểm tra hệ thống mạng & máy chủ" />
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="newPresetCat">Nhóm việc</label>
+          <select id="newPresetCat">
+            <option value="Chuyên môn">Chuyên môn</option>
+            <option value="Sửa chữa / Bảo trì">Sửa chữa / Bảo trì</option>
+            <option value="Quản trị hệ thống">Quản trị hệ thống</option>
+            <option value="Hồ sơ / Báo cáo">Hồ sơ / Báo cáo</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="newPresetType">Phân loại</label>
+          <select id="newPresetType">
+            <option value="Thường xuyên">Thường xuyên</option>
+            <option value="Đột xuất">Đột xuất</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="newPresetQty">SL mặc định</label>
+          <input id="newPresetQty" type="number" step="any" value="1" />
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addPreset()">➕ Thêm việc mẫu</button>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <div id="presetItemsList" class="task-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM MINH CHỨNG -->
+  <div id="evidenceModal" class="modal-backdrop" onclick="if(event.target===this) closeEvidenceModal()">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>👁️ Minh chứng đính kèm</span>
+        <button class="btn btn-soft btn-sm" onclick="closeEvidenceModal()">Đóng</button>
+      </div>
+      <div id="evidencePreviewArea" class="task-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_PROFILE = "kpi_web_purple_profile_v47_screens";
+    const DB_NAME = "kpi_web_purple_db_v47";
+    const DB_VERSION = 1;
+
+    let db = null;
+    let draftEvidences = [];
+    let editingTaskId = null;
+    let editingEvidencesDraft = [];
+    let currentFilteredTasks = [];
+    let currentListTasks = [];
+    let selectedFolderHandle = null;
+
+    let profile = {
+      reporterName: "",
+      targetKpi: "100",
+      folderLabel: "Mặc định trình duyệt (Tải về / Tệp)"
+    };
+
+    function goScreen(screenName) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(`screen-${screenName}`);
+      if (target) target.classList.add("active");
+
+      const backBtn = document.getElementById("btnBackHome");
+      const titleEl = document.getElementById("headerTitle");
+      const subEl = document.getElementById("headerSub");
+      const repText = profile.reporterName || "Chưa nhập tên";
+
+      if (screenName === "login") {
+        backBtn.style.display = "none";
+        titleEl.textContent = "KPI";
+        subEl.textContent = "Màn hình chính • Lưu riêng trên từng máy";
+      } else if (screenName === "entry") {
+        backBtn.style.display = "inline-flex";
+        titleEl.textContent = "KPI • Nhập việc";
+        subEl.textContent = `Người báo cáo: ${repText}`;
+        document.getElementById("activeReporterEntry").textContent = repText;
+        document.getElementById("activeFolderEntry").textContent = profile.folderLabel || "Mặc định";
+      } else if (screenName === "list") {
+        backBtn.style.display = "inline-flex";
+        titleEl.textContent = "KPI • Danh sách";
+        subEl.textContent = `Người báo cáo: ${repText}`;
+        renderAll();
+      } else if (screenName === "export") {
+        backBtn.style.display = "inline-flex";
+        titleEl.textContent = "KPI • Xuất file";
+        subEl.textContent = `Người báo cáo: ${repText}`;
+        document.getElementById("activeReporterExport").textContent = repText;
+        document.getElementById("activeFolderExport").textContent = profile.folderLabel || "Mặc định";
+        renderAll();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function enterScreen(screenName) {
+      saveProfile(false);
+      const nameVal = document.getElementById("reporterInput").value.trim();
+      if (!nameVal) {
+        alert("Vui lòng nhập Họ và tên trước khi vào tiếp nhé!");
+        document.getElementById("reporterInput").focus();
+        return;
+      }
+      goScreen(screenName);
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("tasks")) {
+            database.createObjectStore("tasks", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("presets")) {
+            database.createObjectStore("presets", { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function txStore(storeName, mode = "readonly") {
+      const tx = db.transaction(storeName, mode);
+      return tx.objectStore(storeName);
+    }
+
+    function getAllFromStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function addToStore(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, "readwrite").add(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putToStore(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, "readwrite").put(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function deleteFromStore(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, "readwrite").delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function clearStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const req = txStore(storeName, "readwrite").clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROFILE);
+        if (raw) {
+          profile = { ...profile, ...JSON.parse(raw) };
+        }
+      } catch (_) {}
+
+      document.getElementById("reporterInput").value = profile.reporterName || "";
+      document.getElementById("targetInput").value = profile.targetKpi || "100";
+      document.getElementById("folderLabelInput").value = profile.folderLabel || "Mặc định trình duyệt (Tải về / Tệp)";
+    }
+
+    function saveProfile(showBadge) {
+      profile.reporterName = document.getElementById("reporterInput").value.trim();
+      profile.targetKpi = document.getElementById("targetInput").value.trim() || "100";
+      profile.folderLabel = document.getElementById("folderLabelInput").value.trim();
+      localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+
+      if (showBadge) {
+        const badge = document.getElementById("autoSaveBadge");
+        badge.textContent = profile.reporterName ? "Đã tự lưu tên" : "Tự động lưu tên";
+      }
+    }
+
+    async function backupDataJson() {
+      saveProfile(false);
+      const tasks = await getAllFromStore("tasks");
+      const presets = await getAllFromStore("presets");
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const nameCode = getNameInitials(profile.reporterName);
+
+      const payload = {
+        app: "KPI_Web_PWA",
+        version: "4.7",
+        exportedAt: now.toISOString(),
+        profile: {
+          reporterName: profile.reporterName || "",
+          targetKpi: profile.targetKpi || "100",
+          folderLabel: profile.folderLabel || "Mặc định trình duyệt (Tải về / Tệp)"
+        },
+        tasks,
+        presets
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, `Sao_Luu_KPI_${nameCode}_${yyyy}-${mm}-${dd}.json`);
+      alert(`Đã sao lưu ${tasks.length} dòng công việc và ${presets.length} việc mẫu.`);
+    }
+
+    function triggerRestorePicker() {
+      const input = document.getElementById("restoreJsonInput");
+      input.value = "";
+      input.click();
+    }
+
+    async function handleRestoreFile(fileList) {
+      const file = fileList && fileList[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const importedTasks = Array.isArray(data.tasks) ? data.tasks : [];
+        const importedPresets = Array.isArray(data.presets) ? data.presets : [];
+
+        if (!importedTasks.length && !importedPresets.length && !data.profile) {
+          alert("File JSON này không có dữ liệu sao lưu KPI hợp lệ.");
+          return;
+        }
+
+        const replaceAll = confirm(
+          `Tìm thấy ${importedTasks.length} dòng công việc và ${importedPresets.length} việc mẫu.\n` +
+          "Bấm OK để GHI ĐÈ thay thế dữ liệu hiện tại trên máy này,\n" +
+          "hoặc bấm Cancel để GỘP THÊM vào dữ liệu hiện có."
+        );
+
+        if (replaceAll) {
+          await clearStore("tasks");
+          await clearStore("presets");
+        }
+
+        for (const t of importedTasks) {
+          const cleanTask = { ...t };
+          delete cleanTask.id;
+          await addToStore("tasks", cleanTask);
+        }
+
+        for (const p of importedPresets) {
+          const cleanPreset = { ...p };
+          delete cleanPreset.id;
+          await addToStore("presets", cleanPreset);
+        }
+
+        if (data.profile && typeof data.profile === "object") {
+          if (data.profile.reporterName && !profile.reporterName) {
+            profile.reporterName = data.profile.reporterName;
+          }
+          if (data.profile.targetKpi) {
+            profile.targetKpi = String(data.profile.targetKpi);
+          }
+          localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+          loadProfile();
+        }
+
+        await loadPresetsToSelect();
+        await renderAll();
+        alert(
+          `Khôi phục xong: ${importedTasks.length} công việc, ${importedPresets.length} việc mẫu ` +
+          `(${replaceAll ? "đã ghi đè" : "đã gộp thêm"}).`
+        );
+      } catch (err) {
+        alert("Không đọc được file sao lưu JSON. Vui lòng kiểm tra lại file đã chọn.");
+      }
+    }
+
+    function isIOSDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
+    async function pickSaveFolder() {
+      if (!isIOSDevice() && window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          selectedFolderHandle = dirHandle;
+          document.getElementById("folderLabelInput").value = `Thư mục: ${dirHandle.name}`;
+          saveProfile(false);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      const promptText = isIOSDevice()
+        ? "Trên iOS, chọn thư mục lưu thực tế sẽ thực hiện ở bước Lưu vào Tệp / Chia sẻ. Nhập nhãn nơi lưu gợi nhớ:"
+        : "Nhập tên/ghi chú nơi lưu trên máy này:";
+      const typed = prompt(promptText, profile.folderLabel || "Tệp - Trên iPhone của tôi");
+      if (typed && typed.trim()) {
+        document.getElementById("folderLabelInput").value = typed.trim();
+        saveProfile(false);
+      }
+    }
+
+    function fillPeriodSelect(selectEl, ptype, now, defaultToCurrent = true) {
+      selectEl.innerHTML = "";
+      if (ptype === "Năm") {
+        const opt = document.createElement("option");
+        opt.value = "-";
+        opt.textContent = "Cả năm";
+        selectEl.appendChild(opt);
+      } else if (ptype === "Tháng") {
+        for (let m = 1; m <= 12; m++) {
+          const opt = document.createElement("option");
+          opt.value = String(m);
+          opt.textContent = `Tháng ${m}`;
+          if (defaultToCurrent && m === now.getMonth() + 1) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      } else if (ptype === "Quý") {
+        const curQ = Math.floor(now.getMonth() / 3) + 1;
+        for (let q = 1; q <= 4; q++) {
+          const opt = document.createElement("option");
+          opt.value = String(q);
+          opt.textContent = `Quý ${q}`;
+          if (defaultToCurrent && q === curQ) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      } else if (ptype === "Tuần") {
+        const curW = getISOWeek(now);
+        for (let w = 1; w <= 53; w++) {
+          const opt = document.createElement("option");
+          opt.value = String(w);
+          opt.textContent = `Tuần ${w}`;
+          if (defaultToCurrent && w === curW) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      }
+    }
+
+    function initDateAndFilters() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      document.getElementById("dateInput").value = `${yyyy}-${mm}-${dd}`;
+
+      for (const id of ["yearFilter", "listYearFilter"]) {
+        const sel = document.getElementById(id);
+        sel.innerHTML = "";
+        for (let y = yyyy - 5; y <= yyyy + 2; y++) {
+          const opt = document.createElement("option");
+          opt.value = String(y);
+          opt.textContent = String(y);
+          if (y === yyyy) opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
+
+      onListPeriodTypeChange(false);
+      onExportPeriodTypeChange(false);
+    }
+
+    function onListPeriodTypeChange(shouldRender = true) {
+      const now = new Date();
+      const ptype = document.getElementById("listPeriodTypeFilter").value;
+      fillPeriodSelect(document.getElementById("listPeriodValFilter"), ptype, now, true);
+      if (shouldRender) renderAll();
+    }
+
+    function onExportPeriodTypeChange(shouldRender = true) {
+      const now = new Date();
+      const ptype = document.getElementById("periodTypeFilter").value;
+      fillPeriodSelect(document.getElementById("periodValFilter"), ptype, now, true);
+      if (shouldRender) renderAll();
+    }
+
+    function getISOWeek(d) {
+      const dateObj = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = dateObj.getUTCDay() || 7;
+      dateObj.setUTCDate(dateObj.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dateObj.getUTCFullYear(), 0, 1));
+      return Math.ceil((((dateObj - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getNameInitials(name) {
+      if (!name || !name.trim()) return "NV";
+      const normalized = name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d").replace(/Đ/g, "D");
+      const words = normalized.match(/[A-Za-z0-9]+/g);
+      if (!words || !words.length) return "NV";
+      return words.map(w => w[0].toUpperCase()).join("");
+    }
+
+    function formatPeriodText(yr, pt, pv) {
+      if (pt === "Năm") return `Năm ${yr}`;
+      return `${pt} ${pv} năm ${yr}`;
+    }
+
+    function formatPeriodTag(yr, pt, pv) {
+      return pt === "Năm" ? `Nam_${yr}` : `${pt}_${pv}_Nam_${yr}`;
+    }
+
+    function getPeriodDescription() {
+      return formatPeriodText(
+        document.getElementById("yearFilter").value,
+        document.getElementById("periodTypeFilter").value,
+        document.getElementById("periodValFilter").value
+      );
+    }
+
+    function getPeriodFileTag() {
+      return formatPeriodTag(
+        document.getElementById("yearFilter").value,
+        document.getElementById("periodTypeFilter").value,
+        document.getElementById("periodValFilter").value
+      );
+    }
+
+    function matchesPeriod(task, selYear, ptype, pval) {
+      const parts = (task.work_date || "").split("-");
+      if (parts.length !== 3) return false;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      const dt = new Date(y, m - 1, d);
+      if (Number.isNaN(dt.getTime())) return false;
+
+      if (ptype === "Năm") return y === selYear;
+      if (ptype === "Tháng") return y === selYear && m === parseInt(pval, 10);
+      if (ptype === "Quý") {
+        const q = Math.floor((m - 1) / 3) + 1;
+        return y === selYear && q === parseInt(pval, 10);
+      }
+      if (ptype === "Tuần") {
+        const w = getISOWeek(dt);
+        return dt.getFullYear() === selYear && w === parseInt(pval, 10);
+      }
+      return false;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          dataUrl: reader.result
+        });
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleEvidenceFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      for (const f of Array.from(fileList)) {
+        const item = await readFileAsDataUrl(f);
+        draftEvidences.push(item);
+      }
+      renderDraftEvidenceLabel();
+    }
+
+    function clearEvidenceDraft() {
+      draftEvidences = [];
+      document.getElementById("evidenceInput").value = "";
+      renderDraftEvidenceLabel();
+    }
+
+    function renderDraftEvidenceLabel() {
+      const el = document.getElementById("draftEvidenceNames");
+      if (!draftEvidences.length) {
+        el.textContent = "Chưa đính kèm minh chứng.";
+        return;
+      }
+      el.textContent = `Đã chọn (${draftEvidences.length}): ${draftEvidences.map(x => x.name).join(", ")}`;
+    }
+
+    async function addTask() {
+      saveProfile(false);
+      const reporter = profile.reporterName || document.getElementById("reporterInput").value.trim();
+      const work_date = document.getElementById("dateInput").value.trim();
+      const category = document.getElementById("categoryInput").value;
+      const task_type = document.getElementById("typeInput").value;
+      const task_name = document.getElementById("taskNameInput").value.trim();
+      const quantity = parseFloat(document.getElementById("qtyInput").value);
+      const status = document.getElementById("statusInput").value;
+      const note = document.getElementById("noteInput").value.trim();
+
+      if (!task_name) {
+        alert("Vui lòng nhập hoặc chọn tên công việc!");
+        return;
+      }
+      if (!work_date || Number.isNaN(quantity)) {
+        alert("Ngày hoặc số lượng chưa hợp lệ!");
+        return;
+      }
+
+      const evidenceNames = draftEvidences.map(x => x.name).join("; ");
+      const record = {
+        reporter,
+        work_date,
+        category,
+        task_type,
+        task_name,
+        quantity,
+        status,
+        evidence: evidenceNames,
+        evidencesData: draftEvidences.slice(),
+        note
+      };
+
+      await addToStore("tasks", record);
+      document.getElementById("noteInput").value = "";
+      clearEvidenceDraft();
+      await renderAll();
+      alert("Đã lưu công việc vào nhật ký trên máy.");
+    }
+
+    async function openEditTaskModal(taskId) {
+      const all = await getAllFromStore("tasks");
+      const task = all.find(x => x.id === taskId);
+      if (!task) return;
+
+      editingTaskId = task.id;
+      editingEvidencesDraft = Array.isArray(task.evidencesData) ? task.evidencesData.slice() : [];
+
+      document.getElementById("editReporterInput").value = task.reporter || profile.reporterName || "";
+      document.getElementById("editDateInput").value = task.work_date || "";
+      document.getElementById("editCategoryInput").value = task.category || "Chuyên môn";
+      document.getElementById("editTypeInput").value = task.task_type || "Thường xuyên";
+      document.getElementById("editTaskNameInput").value = task.task_name || "";
+      document.getElementById("editQtyInput").value = task.quantity ?? 1;
+      document.getElementById("editStatusInput").value = task.status || "Hoàn thành";
+      document.getElementById("editNoteInput").value = task.note || "";
+      document.getElementById("editEvidenceInput").value = "";
+      renderEditEvidenceLabel();
+
+      document.getElementById("editTaskModal").classList.add("open");
+    }
+
+    function closeEditTaskModal() {
+      editingTaskId = null;
+      editingEvidencesDraft = [];
+      document.getElementById("editTaskModal").classList.remove("open");
+    }
+
+    async function handleEditEvidenceFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      for (const f of Array.from(fileList)) {
+        const item = await readFileAsDataUrl(f);
+        editingEvidencesDraft.push(item);
+      }
+      renderEditEvidenceLabel();
+    }
+
+    function clearEditEvidenceDraft() {
+      editingEvidencesDraft = [];
+      document.getElementById("editEvidenceInput").value = "";
+      renderEditEvidenceLabel();
+    }
+
+    function renderEditEvidenceLabel() {
+      const el = document.getElementById("editEvidenceNames");
+      if (!editingEvidencesDraft.length) {
+        el.textContent = "Không có minh chứng.";
+        return;
+      }
+      el.textContent = `Minh chứng (${editingEvidencesDraft.length}): ${editingEvidencesDraft.map(x => x.name).join(", ")}`;
+    }
+
+    async function saveEditedTask() {
+      if (editingTaskId === null) return;
+      const all = await getAllFromStore("tasks");
+      const existing = all.find(x => x.id === editingTaskId);
+      if (!existing) return;
+
+      const task_name = document.getElementById("editTaskNameInput").value.trim();
+      const work_date = document.getElementById("editDateInput").value.trim();
+      const quantity = parseFloat(document.getElementById("editQtyInput").value);
+
+      if (!task_name) {
+        alert("Tên công việc không được để trống!");
+        return;
+      }
+      if (!work_date || Number.isNaN(quantity)) {
+        alert("Ngày hoặc số lượng chưa hợp lệ!");
+        return;
+      }
+
+      const updatedRecord = {
+        ...existing,
+        reporter: document.getElementById("editReporterInput").value.trim(),
+        work_date,
+        category: document.getElementById("editCategoryInput").value,
+        task_type: document.getElementById("editTypeInput").value,
+        task_name,
+        quantity,
+        status: document.getElementById("editStatusInput").value,
+        evidence: editingEvidencesDraft.map(x => x.name).join("; "),
+        evidencesData: editingEvidencesDraft.slice(),
+        note: document.getElementById("editNoteInput").value.trim()
+      };
+
+      await putToStore("tasks", updatedRecord);
+      closeEditTaskModal();
+      await renderAll();
+      alert("Đã lưu thay đổi công việc.");
+    }
+
+    async function deleteTask(id) {
+      if (!confirm("Xóa dòng công việc này?")) return;
+      await deleteFromStore("tasks", id);
+      await renderAll();
+    }
+
+    async function openPresetsModal() {
+      document.getElementById("presetsModal").classList.add("open");
+      await renderPresetsList();
+    }
+
+    function closePresetsModal() {
+      document.getElementById("presetsModal").classList.remove("open");
+    }
+
+    async function addPreset() {
+      const name = document.getElementById("newPresetName").value.trim();
+      const category = document.getElementById("newPresetCat").value;
+      const task_type = document.getElementById("newPresetType").value;
+      const default_qty = parseFloat(document.getElementById("newPresetQty").value) || 1;
+      if (!name) {
+        alert("Nhập tên công việc chuẩn!");
+        return;
+      }
+      await addToStore("presets", { category, task_type, task_name: name, default_qty });
+      document.getElementById("newPresetName").value = "";
+      await loadPresetsToSelect();
+      await renderPresetsList();
+    }
+
+    async function deletePreset(id) {
+      await deleteFromStore("presets", id);
+      await loadPresetsToSelect();
+      await renderPresetsList();
+    }
+
+    function sortPresetsByGroupAndName(presets) {
+      return (presets || []).slice().sort((a, b) =>
+        (a.category || "").localeCompare(b.category || "", "vi", { sensitivity: "base" }) ||
+        (a.task_name || "").localeCompare(b.task_name || "", "vi", { sensitivity: "base" }) ||
+        ((a.id || 0) - (b.id || 0))
+      );
+    }
+
+    async function loadPresetsToSelect() {
+      const presets = sortPresetsByGroupAndName(await getAllFromStore("presets"));
+      const sel = document.getElementById("presetSelect");
+      sel.innerHTML = '<option value="">-- Chọn việc mẫu hoặc nhập tự do --</option>';
+      for (const p of presets) {
+        const opt = document.createElement("option");
+        opt.value = String(p.id);
+        opt.textContent = p.task_name;
+        opt.dataset.preset = JSON.stringify(p);
+        sel.appendChild(opt);
+      }
+    }
+
+    function applyPreset() {
+      const sel = document.getElementById("presetSelect");
+      const chosen = sel.options[sel.selectedIndex];
+      if (!chosen || !chosen.dataset.preset) return;
+      const p = JSON.parse(chosen.dataset.preset);
+      document.getElementById("categoryInput").value = p.category;
+      document.getElementById("typeInput").value = p.task_type;
+      document.getElementById("taskNameInput").value = p.task_name;
+      document.getElementById("qtyInput").value = p.default_qty;
+    }
+
+    async function renderPresetsList() {
+      const presets = sortPresetsByGroupAndName(await getAllFromStore("presets"));
+      const wrap = document.getElementById("presetItemsList");
+      if (!presets.length) {
+        wrap.innerHTML = '<div class="muted-note">Chưa có việc mẫu nào.</div>';
+        return;
+      }
+      wrap.innerHTML = presets.map(p => `
+        <div class="task-item">
+          <div class="task-top">
+            <div>
+              <div class="task-name">${escapeHtml(p.task_name)}</div>
+              <div class="task-meta">${escapeHtml(p.category)} • ${escapeHtml(p.task_type)} • SL: ${p.default_qty}</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deletePreset(${p.id})">Xóa</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function renderAll() {
+      const allTasks = await getAllFromStore("tasks");
+      refreshReporterFilter(allTasks);
+
+      const listYear = parseInt(document.getElementById("listYearFilter").value, 10);
+      const listPtype = document.getElementById("listPeriodTypeFilter").value;
+      const listPval = document.getElementById("listPeriodValFilter").value;
+      document.getElementById("listPeriodDesc").textContent =
+        `Đang xem: ${formatPeriodText(listYear, listPtype, listPval)}`;
+
+      currentListTasks = allTasks
+        .filter(t => matchesPeriod(t, listYear, listPtype, listPval))
+        .sort((a, b) => (b.work_date || "").localeCompare(a.work_date || "") || (b.id - a.id));
+
+      renderTaskCards(currentListTasks);
+
+      const selYear = parseInt(document.getElementById("yearFilter").value, 10);
+      const ptype = document.getElementById("periodTypeFilter").value;
+      const pval = document.getElementById("periodValFilter").value;
+      const ftype = document.getElementById("typeFilter").value;
+      const frep = document.getElementById("reporterFilter").value;
+
+      currentFilteredTasks = allTasks.filter(t => {
+        if (!matchesPeriod(t, selYear, ptype, pval)) return false;
+        if (ftype !== "Tất cả" && t.task_type !== ftype) return false;
+        if (frep !== "Tất cả" && (t.reporter || "").trim() !== frep) return false;
+        return true;
+      }).sort((a, b) => (b.work_date || "").localeCompare(a.work_date || "") || (b.id - a.id));
+
+      updateKpiBox(currentFilteredTasks);
+    }
+
+    function refreshReporterFilter(allTasks) {
+      const repSel = document.getElementById("reporterFilter");
+      const prev = repSel.value;
+      const names = Array.from(new Set(
+        allTasks.map(t => (t.reporter || "").trim()).filter(Boolean)
+      )).sort();
+
+      repSel.innerHTML = '<option value="Tất cả">Tất cả</option>';
+      for (const n of names) {
+        const opt = document.createElement("option");
+        opt.value = n;
+        opt.textContent = n;
+        if (n === prev) opt.selected = true;
+        repSel.appendChild(opt);
+      }
+    }
+
+    function updateKpiBox(list) {
+      const totalRows = list.length;
+      const doneQty = list.filter(x => x.status === "Hoàn thành")
+        .reduce((acc, x) => acc + (parseFloat(x.quantity) || 0), 0);
+      const totalQty = list.reduce((acc, x) => acc + (parseFloat(x.quantity) || 0), 0);
+      const target = parseFloat(document.getElementById("targetInput").value) || 0;
+      const pct = target > 0 ? ((doneQty / target) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("kpiSummaryMain").textContent =
+        `Dòng: ${totalRows} | Hoàn thành: ${doneQty}/${target || 0} (${pct}%) | Tổng SL: ${totalQty}`;
+      document.getElementById("kpiPeriodSub").textContent =
+        `Kỳ báo cáo: ${getPeriodDescription()}`;
+    }
+
+    function renderTaskCards(list) {
+      document.getElementById("listCountText").textContent = `${list.length} mục`;
+      const wrap = document.getElementById("taskList");
+      if (!list.length) {
+        wrap.innerHTML = '<div class="muted-note">Chưa có công việc nào trong kỳ đang chọn.</div>';
+        return;
+      }
+
+      wrap.innerHTML = list.map(t => {
+        const statusClass = t.status === "Hoàn thành"
+          ? "badge-done"
+          : (t.status === "Đang xử lý" ? "badge-doing" : "badge-hold");
+        const hasEv = Array.isArray(t.evidencesData) && t.evidencesData.length > 0;
+
+        return `
+          <div class="task-item">
+            <div class="task-top">
+              <div class="task-name">${escapeHtml(t.task_name)}</div>
+              <span class="badge ${statusClass}">${escapeHtml(t.status)}</span>
+            </div>
+            <div class="task-meta">
+              📅 <b>${escapeHtml(t.work_date)}</b> •
+              <span class="badge badge-type">${escapeHtml(t.task_type)}</span> •
+              ${escapeHtml(t.category)} • SL: <b>${t.quantity}</b>
+              ${t.reporter ? `• 👤 ${escapeHtml(t.reporter)}` : ""}
+              ${t.evidence ? `<br/>📎 Minh chứng: ${escapeHtml(t.evidence)}` : ""}
+              ${t.note ? `<br/>📝 Ghi chú: ${escapeHtml(t.note)}` : ""}
+            </div>
+            <div class="task-actions">
+              <button class="btn btn-soft btn-sm" onclick="openEditTaskModal(${t.id})">✏️ Sửa</button>
+              ${hasEv ? `<button class="btn btn-soft btn-sm" onclick="viewTaskEvidences(${t.id})">👁️ Xem minh chứng</button>` : ""}
+              <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">🗑️ Xóa</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function viewTaskEvidences(taskId) {
+      const all = await getAllFromStore("tasks");
+      const task = all.find(x => x.id === taskId);
+      const area = document.getElementById("evidencePreviewArea");
+      area.innerHTML = "";
+
+      if (!task || !task.evidencesData || !task.evidencesData.length) {
+        area.innerHTML = '<div class="muted-note">Không có minh chứng đính kèm.</div>';
+      } else {
+        for (const ev of task.evidencesData) {
+          const isImg = (ev.type || "").startsWith("image/") || /\.(png|jpg|jpeg|webp)$/i.test(ev.name);
+          const card = document.createElement("div");
+          card.className = "task-item";
+          card.innerHTML = `<div class="task-name">📎 ${escapeHtml(ev.name)}</div>`;
+          if (isImg && ev.dataUrl) {
+            const img = document.createElement("img");
+            img.src = ev.dataUrl;
+            img.style.maxWidth = "100%";
+            img.style.borderRadius = "10px";
+            img.style.marginTop = "8px";
+            card.appendChild(img);
+          }
+          area.appendChild(card);
+        }
+      }
+      document.getElementById("evidenceModal").classList.add("open");
+    }
+
+    function closeEvidenceModal() {
+      document.getElementById("evidenceModal").classList.remove("open");
+    }
+
+    function buildExcelBlob(list) {
+      saveProfile(false);
+      const reporterName = profile.reporterName || "";
+      const nameCode = getNameInitials(reporterName);
+      const periodDesc = getPeriodDescription();
+      const periodTag = getPeriodFileTag();
+      const personLabel = reporterName ? reporterName.toUpperCase() : "...";
+      const line1 = `DANH MỤC SẢN PHẨM CÔNG VIỆC CỦA ${personLabel}`;
+      const line2 = `Kỳ báo cáo: ${periodDesc}`;
+      const ftype = document.getElementById("typeFilter").value;
+
+      const target = parseFloat(document.getElementById("targetInput").value) || 0;
+      const doneQty = list.filter(x => x.status === "Hoàn thành")
+        .reduce((acc, x) => acc + (parseFloat(x.quantity) || 0), 0);
+      const pct = target > 0 ? Number(((doneQty / target) * 100).toFixed(2)) : 0;
+
+      const overviewRows = [{
+        "Kỳ báo cáo": periodDesc,
+        "Bộ lọc phân loại": ftype,
+        "Chỉ tiêu": target,
+        "Hoàn thành": doneQty,
+        "Tỷ lệ hoàn thành (%)": pct,
+        "Tổng số dòng": list.length
+      }];
+
+      const cumMap = new Map();
+      const typeMap = new Map();
+
+      for (const r of list) {
+        const qty = parseFloat(r.quantity) || 0;
+        const cKey = `${r.task_type}||${r.category}||${r.task_name}||${r.status}`;
+        if (!cumMap.has(cKey)) {
+          cumMap.set(cKey, {
+            "Phân loại": r.task_type,
+            "Nhóm công việc": r.category,
+            "Tên công việc (Cộng dồn)": r.task_name,
+            "Trạng thái": r.status,
+            "Số lần làm": 0,
+            "Tổng số lượng": 0
+          });
+        }
+        const cObj = cumMap.get(cKey);
+        cObj["Số lần làm"] += 1;
+        cObj["Tổng số lượng"] += qty;
+
+        const tKey = `${r.task_type}||${r.status}`;
+        if (!typeMap.has(tKey)) {
+          typeMap.set(tKey, {
+            "Phân loại": r.task_type,
+            "Trạng thái": r.status,
+            "Số lượt việc": 0,
+            "Tổng số lượng": 0
+          });
+        }
+        const tObj = typeMap.get(tKey);
+        tObj["Số lượt việc"] += 1;
+        tObj["Tổng số lượng"] += qty;
+      }
+
+      const cumRows = Array.from(cumMap.values()).sort((a, b) =>
+        a["Phân loại"].localeCompare(b["Phân loại"]) ||
+        a["Nhóm công việc"].localeCompare(b["Nhóm công việc"]) ||
+        (b["Tổng số lượng"] - a["Tổng số lượng"])
+      );
+
+      const typeRows = Array.from(typeMap.values());
+      const detailRows = list.map(r => ({
+        "Mã": r.id,
+        "Người báo cáo": r.reporter || "",
+        "Ngày": r.work_date,
+        "Nhóm công việc": r.category,
+        "Phân loại": r.task_type,
+        "Nội dung công việc": r.task_name,
+        "Số lượng": r.quantity,
+        "Trạng thái": r.status,
+        "Minh chứng": r.evidence || "",
+        "Ghi chú": r.note || ""
+      }));
+
+      const wb = XLSX.utils.book_new();
+      appendFormattedSheet(wb, overviewRows, "Tong_Quan_KPI", line1, line2, reporterName);
+      appendFormattedSheet(wb, cumRows, "Cong_Don_Theo_Viec", line1, line2, reporterName);
+      appendFormattedSheet(wb, typeRows, "Tong_Hop_Phan_Loai", line1, line2, reporterName);
+      appendFormattedSheet(wb, detailRows, "Chi_Tiet_Nhat_Ky", line1, line2, reporterName);
+
+      const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const fileName = `Bao_Cao_KPI_${nameCode}_${periodTag}.xlsx`;
+      return {
+        fileName,
+        blob: new Blob([wbout], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })
+      };
+    }
+
+    function appendFormattedSheet(wb, rows, sheetName, line1, line2, reporterName) {
+      const ws = XLSX.utils.json_to_sheet(rows, { origin: "A4" });
+      XLSX.utils.sheet_add_aoa(ws, [[line1], [line2]], { origin: "A1" });
+
+      const headers = rows.length ? Object.keys(rows[0]) : ["Thông tin"];
+      const lastCol = Math.max(headers.length, 1);
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol - 1 } }
+      ];
+
+      const signerRow = 3 + rows.length + 2;
+      const nameRow = signerRow + 4;
+      XLSX.utils.sheet_add_aoa(ws, [["Người báo cáo"]], { origin: { r: signerRow, c: lastCol - 1 } });
+      XLSX.utils.sheet_add_aoa(ws, [[reporterName || ""]], { origin: { r: nameRow, c: lastCol - 1 } });
+
+      ws["!cols"] = headers.map((h, idx) => {
+        let maxLen = String(h).length;
+        for (const r of rows) {
+          const v = String(r[h] ?? "");
+          if (v.length > maxLen) maxLen = v.length;
+        }
+        if (idx === lastCol - 1) {
+          maxLen = Math.max(maxLen, "Người báo cáo".length, (reporterName || "").length);
+        }
+        return { wch: Math.min(Math.max(maxLen + 5, 14), 55) };
+      });
+
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    }
+
+    async function buildEvidenceZipBlob(list) {
+      const reporterName = profile.reporterName || "";
+      const nameCode = getNameInitials(reporterName);
+      const periodTag = getPeriodFileTag();
+      const folderTag = `Minh_Chung_${nameCode}_${periodTag}`;
+      const zip = new JSZip();
+      const folder = zip.folder(folderTag);
+
+      const manifest = [
+        `DANH MUC MINH CHUNG - ${reporterName ? reporterName.toUpperCase() : "CHUA NHAP TEN"}`,
+        `Ky bao cao: ${getPeriodDescription()}`,
+        "-".repeat(65)
+      ];
+
+      let fileCount = 0;
+      for (const r of list) {
+        const items = Array.isArray(r.evidencesData) ? r.evidencesData : [];
+        for (const ev of items) {
+          if (!ev || !ev.dataUrl) continue;
+          const base64Part = ev.dataUrl.split(",")[1] || "";
+          const safeFileName = `${r.id}_${ev.name}`;
+          folder.file(safeFileName, base64Part, { base64: true });
+          fileCount += 1;
+          manifest.push(`[ID #${r.id}] ${r.work_date} | ${r.task_name} -> ${safeFileName}`);
+        }
+      }
+
+      if (!fileCount) return null;
+      folder.file("Danh_Sach_Minh_Chung.txt", manifest.join("\n"));
+      const blob = await zip.generateAsync({ type: "blob" });
+      return {
+        fileName: `${folderTag}.zip`,
+        blob
+      };
+    }
+
+    function triggerDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function exportExcelFile() {
+      if (!currentFilteredTasks.length) {
+        alert("Không có dữ liệu trong kỳ đang lọc để xuất Excel!");
+        return;
+      }
+      const excelFile = buildExcelBlob(currentFilteredTasks);
+      triggerDownload(excelFile.blob, excelFile.fileName);
+    }
+
+    async function exportZipOnly() {
+      if (!currentFilteredTasks.length) {
+        alert("Không có dữ liệu trong kỳ đang lọc để xuất minh chứng!");
+        return;
+      }
+      const zipFile = await buildEvidenceZipBlob(currentFilteredTasks);
+      if (!zipFile) {
+        alert("Các công việc trong kỳ đang lọc chưa có file/ảnh minh chứng nào.");
+        return;
+      }
+      triggerDownload(zipFile.blob, zipFile.fileName);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      db = await openDB();
+      loadProfile();
+      initDateAndFilters();
+      await loadPresetsToSelect();
+      await renderAll();
+      goScreen("login");
+    });
+  </script>
+</body>
+</html>
